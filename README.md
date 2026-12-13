@@ -6,6 +6,7 @@ and a run can train on a CPU, an integrated GPU or a discrete one.
 
 > **Branch:** `x8-main`, where this fork is developed. `main` mirrors the imported upstream tree.
 > **Releases:** [v1.0.0 … v1.5.0](https://github.com/Goldodemon-Automation/unsloth_X-/releases)
+> **Upstream:** synced to [unsloth v0.1.934-beta](https://github.com/unslothai/unsloth/releases/tag/v0.1.934-beta), reported as `unsloth 2026.12.8+x8.1`. The training core takes upstream; the Studio, its installers and the fork's docs keep the X- features and UI as shipped.
 
 ---
 

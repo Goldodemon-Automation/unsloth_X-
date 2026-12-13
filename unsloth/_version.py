@@ -21,4 +21,4 @@
 # pip and uv cannot silently substitute upstream's 2026.10.6 for it. Keep the base version equal to
 # the upstream release this tree is cut from; bump the +x8.N counter for every fork release that
 # changes backend routes, so an installer can tell the two apart at all.
-__version__ = "2026.10.6+x8.1"
+__version__ = "2026.12.8+x8.1"
