@@ -514,31 +514,35 @@
 	--tooltip-divider: rgb(255 255 255 / 0.12);
 	--tooltip-shadow: none;
 	--tooltip-shadow-rich: none;
-	/* Dark surfaces shared by ALL palettes: #0b0c0f page, elevated #14161a
-	   sidebar/cards, #3a3a3a hover, #fcfcfc ink. Palette dark blocks override
-	   only accent tokens so dark mode stays consistent across themes. */
-	--background: #0b0c0f;
-	--foreground-base: #fcfcfc;
-	--card-base: #14161a;
-	/* Page-coloured: sets the composer off the messages behind it. */
-	--composer-shadow: 0 4px 20px 4px var(--background);
-	--card-foreground-base: #fcfcfc;
-	--popover-base: #14161a;
-	--popover-foreground-base: #fcfcfc;
+	/* Dark surfaces shared by ALL palettes: a true-black #000000 page, a
+	   #0a0a0a raised plane (sidebar, cards, popups, composer), #202024
+	   hairlines and #aaaaaa secondary ink under #ffffff text. Flat, no glass:
+	   the tone step and the hairline are the only separators. Palette dark
+	   blocks override only accent tokens so dark mode stays consistent. */
+	--background: #000000;
+	--foreground-base: #ffffff;
+	--card-base: #0a0a0a;
+	/* Page-coloured: sets the composer off the messages behind it. The inset
+	   hairline outlines the #0a0a0a plane on the black page (toasts share it). */
+	--composer-shadow: inset 0 0 0 1px var(--border), 0 4px 20px 4px var(--background);
+	--card-foreground-base: #ffffff;
+	--popover-base: #0a0a0a;
+	--popover-foreground-base: #ffffff;
 	/* Same accent and ink as light: the cyan is light enough that white text on
-	   it disappears, so the dark ink carries the contrast in both modes. */
+	   it disappears, so the dark ink carries the contrast in both modes. It is
+	   the only hue in the otherwise monochrome dark shell. */
 	--primary: #9ceaf0;
 	--primary-foreground: #0f1114;
-	--secondary-base: #1b1e23;
-	--secondary-foreground-base: #fcfcfc;
-	--muted-base: #1b1e23;
+	--secondary-base: #121214;
+	--secondary-foreground-base: #ffffff;
+	--muted-base: #121214;
 	/* Secondary text: settings descriptions, empty states, captions.
 	   Under the ink, still ~7:1 on the dialog surface. */
-	--muted-foreground: #b0b0b0;
+	--muted-foreground: #aaaaaa;
 	--trace-fade: 13%;
 	/* Shared hover tone: one step over --popover. */
-	--accent-base: #22262c;
-	--accent-foreground-base: #fcfcfc;
+	--accent-base: #18181b;
+	--accent-foreground-base: #ffffff;
 	--destructive: oklch(0.6368 0.2078 25.3313);
 	/* Bypass permissions accent: bright, saturated neon yellow on dark. */
 	--bypass: #ffd60a;
@@ -546,8 +550,8 @@
 	   borders stay visible on muted surfaces (right config panel, export
 	   tiles, quant chips) and keep subtle contrast on card. Matches the
 	   hover tone, so outlines and hovered fills share a step. */
-	--border-base: #2a2f37;
-	--input-base: #2a2f37;
+	--border-base: #202024;
+	--input-base: #202024;
 	--ring: #dfdfdf;
 	--chart-1: oklch(0.7511 0.1407 166.2284);
 	--chart-2: oklch(0.75 0.14 136.5572);
@@ -556,14 +560,14 @@
 	--chart-5: oklch(0.799 0.1196 84.6633);
 	/* A step over --background; the tone difference is the separator.
 	   Matches --card, so every elevated surface reads as one plane. */
-	--sidebar-base: #14161a;
-	--sidebar-foreground-base: #fcfcfc;
+	--sidebar-base: #0a0a0a;
+	--sidebar-foreground-base: #ffffff;
 	--sidebar-primary: #9ceaf0;
 	--sidebar-primary-foreground: #0f1114;
-	--sidebar-accent-base: #22262c;
-	--sidebar-accent-foreground-base: #fcfcfc;
-	--tabs-line-indicator-base: #22262c;
-	--sidebar-border-base: #262b32;
+	--sidebar-accent-base: #18181b;
+	--sidebar-accent-foreground-base: #ffffff;
+	--tabs-line-indicator-base: #18181b;
+	--sidebar-border-base: #202024;
 	--sidebar-ring: #dfdfdf;
 	--destructive-foreground: oklch(1 0 0);
 	/* Match light's radius so every rounded-* element is the same in both themes. */
@@ -589,13 +593,13 @@
 	--shadow-xl: 0px 0px 0px 0px hsl(0 0% 0% / 0), 0px 8px 10px 0px hsl(0 0% 0% / 0);
 	--shadow-2xl: 0px 0px 0px 0px hsl(0 0% 0% / 0);
 
-	--nav-fg-base: #fcfcfc;
-	--nav-fg-muted-base: #b0b0b0;
-	--nav-surface-hover-base: #22262c;
-	/* Lifted with the surfaces: the sidebar is #14161a, two steps over the page. */
-	--nav-icon-idle-base: #7d858f;
-	--nav-beta-border: #262b32;
-	--panel-surface-hover-base: #22262c;
+	--nav-fg-base: #ffffff;
+	--nav-fg-muted-base: #aaaaaa;
+	--nav-surface-hover-base: #18181b;
+	/* Neutral grey, no blue cast, on the #0a0a0a sidebar. */
+	--nav-icon-idle-base: #8a8a8e;
+	--nav-beta-border: #202024;
+	--panel-surface-hover-base: #18181b;
 	/* Right-side chat-parameters panel: matches the chat content
 	   surface in both themes — distinction from the left sidebar
 	   is handled by the left border alone. Tracks `--background` so
@@ -603,19 +607,19 @@
 	   automatically. */
 	--panel-surface: var(--background);
 	--panel-surface-fg: var(--foreground);
-	/* Translucent white so the same fill reads correctly on the #0b0c0f
-	   page AND on #14161a cards/dialogs. */
-	--panel-input-surface-base: rgba(255, 255, 255, 0.07);
-	--panel-input-surface-hover-base: rgba(255, 255, 255, 0.11);
+	/* Translucent white so the same fill reads correctly on the #000000
+	   page AND on #0a0a0a cards/dialogs. */
+	--panel-input-surface-base: rgba(255, 255, 255, 0.05);
+	--panel-input-surface-hover-base: rgba(255, 255, 255, 0.08);
 	/* Muted panel text and sliders: one step under the ink, uncolored. */
-	--panel-surface-fg-muted: #b0b0b0;
+	--panel-surface-fg-muted: #aaaaaa;
 	/* Dark-mode slider tone matches muted text. */
-	--panel-slider-fg-base: #b0b0b0;
+	--panel-slider-fg-base: #aaaaaa;
 	/* Chat action icons: under the ink so they read as controls, not text.
 	   Hover restores full --foreground. */
 	--chat-icon-fg-base: #c4c4c4;
 	--chat-icon-fg-hover: var(--foreground);
-	--chat-icon-bg-hover-base: #22262c;
+	--chat-icon-bg-hover-base: #18181b;
 }
 
 /* ---------------------------------------------------------------------------
@@ -6619,73 +6623,50 @@ html[data-find-bar-open] [data-sonner-toaster][data-y-position="top"] {
 }
 
 /* ==========================================================================
-   X- macOS-style glass shell.
+   X- flat dark shell.
 
-   The look: one floating translucent panel for the sidebar and one for the content, both
-   separated from the page by a hairline and a wide soft shadow, over a blurred backdrop —
-   a Mac app window rather than a web page with a sidebar glued to the edge.
+   The look: a true-black content page with the sidebar one tone up (#0a0a0a),
+   flush to the window edge and split off by a single #202024 hairline. No
+   floating panels, no blur, no tinted backdrop: tone and hairline are the
+   only separators, so the eye lands on the content rather than the chrome.
 
-   Scope: every rule below is `.dark`-only. Light mode and every palette keep exactly what
-   they had, so this cannot regress a light-theme user. Nothing here changes layout math:
-   the sidebar keeps the width the provider sets, and the inset keeps `flex-1` — only the
-   panel's own paint, radius and inset margin change.
+   Scope: every rule below is `.dark`-only. Light mode keeps what it had.
+   Nothing here changes layout math: the sidebar keeps the width the provider
+   sets and the inset keeps `flex-1`.
+
+   `--x-glass-line` and `--x-glass-highlight` are kept as names because cards
+   and the Train segmented control read them; they now resolve to the plain
+   hairline and to nothing.
    ========================================================================== */
 @layer components {
 	.dark {
-		/* One place for the glass recipe. `--x-glass-tint` is what the panel is a tint OF, so a
-		   palette that repaints `--card` repaints the glass with it. */
-		--x-glass-blur: 30px;
-		--x-glass-saturate: 180%;
-		--x-glass-panel: color-mix(in oklab, var(--card) 50%, transparent);
-		--x-glass-raised: color-mix(in oklab, var(--card) 66%, transparent);
-		--x-glass-line: color-mix(in oklab, #ffffff 9%, transparent);
-		--x-glass-line-strong: color-mix(in oklab, #ffffff 14%, transparent);
-		--x-glass-highlight: inset 0 1px 0 0 color-mix(in oklab, #ffffff 7%, transparent);
-		--x-glass-shadow:
-			var(--x-glass-highlight), 0 1px 1px rgb(0 0 0 / 0.28), 0 18px 48px -24px rgb(0 0 0 / 0.9);
-		--x-glass-shadow-raised:
-			var(--x-glass-highlight), 0 1px 2px rgb(0 0 0 / 0.35), 0 28px 70px -32px rgb(0 0 0 / 0.95);
+		--x-glass-line: var(--border);
+		--x-glass-line-strong: color-mix(in oklab, #ffffff 16%, var(--border));
+		--x-glass-highlight: 0 0 0 0 transparent;
 	}
 
 	/* ------------------------------- sidebar ------------------------------- */
-	/* The floating panel. `size-full` becomes `size-auto` with a margin so the panel sits
-	   inside the width the provider reserved, instead of overhanging it. */
 	.dark [data-sidebar="sidebar"] {
-		margin: 12px;
-		/* The sidebar's own `size-full` utility sets width/height to 100%, and utilities outrank this
-		   components layer, so the panel was 100% tall PLUS a 12px top margin: measured bottom 820 on
-		   an 808 viewport, i.e. 12px past the window edge, while the content panel stopped at 796.
-		   !important is what makes the inset actually apply; it is already the convention in this
-		   file (the nav hover colours above). */
-		width: calc(100% - 24px) !important;
-		height: calc(100% - 24px) !important;
-		border-radius: 20px;
-		border: 1px solid var(--x-glass-line);
-		background: var(--x-glass-raised);
-		-webkit-backdrop-filter: blur(var(--x-glass-blur)) saturate(var(--x-glass-saturate));
-		backdrop-filter: blur(var(--x-glass-blur)) saturate(var(--x-glass-saturate));
-		box-shadow: var(--x-glass-shadow);
+		background: var(--sidebar);
 	}
 
-	/* The rail is painted for a panel flush to the window edge; inside a rounded, inset
-	   panel it must not draw its own edge or the corner clip. */
-	.dark [data-sidebar="rail"],
-	.dark [data-sidebar="rail"]::after {
-		background: transparent;
+	/* The hairline lives on the container, the element shadcn's legacy mode
+	   already borders, so the two can never stack into a 2px line. Physical
+	   sides, as the component itself uses. */
+	.dark [data-slot="sidebar-container"][data-side="left"] {
+		border-right: 1px solid var(--sidebar-border);
+	}
+	.dark [data-slot="sidebar-container"][data-side="right"] {
+		border-left: 1px solid var(--sidebar-border);
 	}
 
 	/* ------------------------------- content ------------------------------- */
 	.dark [data-slot="sidebar-inset"] {
-		margin: 12px 12px 12px 0;
-		border-radius: 20px;
-		border: 1px solid var(--x-glass-line);
-		background: color-mix(in oklab, var(--background) 72%, transparent);
-		-webkit-backdrop-filter: blur(26px) saturate(150%);
-		backdrop-filter: blur(26px) saturate(150%);
-		box-shadow: var(--x-glass-highlight), 0 18px 48px -30px rgb(0 0 0 / 0.8);
+		background: var(--background);
 	}
 
 	/* ------------------------- dialogs, menus, sheets ---------------------- */
+	/* Opaque raised plane, one hairline, one soft drop. */
 	.dark [data-slot="dialog-content"],
 	.dark [data-slot="alert-dialog-content"],
 	.dark [data-slot="popover-content"],
@@ -6693,55 +6674,28 @@ html[data-find-bar-open] [data-sonner-toaster][data-y-position="top"] {
 	.dark [data-slot="context-menu-content"],
 	.dark [data-slot="select-content"],
 	.dark [data-slot="command-dialog-content"],
-	.dark [data-slot="sheet-content"] {
-		background: var(--x-glass-raised);
-		-webkit-backdrop-filter: blur(var(--x-glass-blur)) saturate(var(--x-glass-saturate));
-		backdrop-filter: blur(var(--x-glass-blur)) saturate(var(--x-glass-saturate));
-		border-color: var(--x-glass-line);
-		box-shadow: var(--x-glass-shadow-raised);
-	}
-
-	/* Palette popups painted their own opaque surface; let them be glass too rather than a
-	   flat rectangle sitting on a blur. */
+	.dark [data-slot="sheet-content"],
 	.dark .app-user-menu.sidebar-menu[data-slot],
 	.dark .unsloth-plus-menu.sidebar-menu[data-slot] {
-		background: var(--x-glass-raised);
-		-webkit-backdrop-filter: blur(var(--x-glass-blur)) saturate(var(--x-glass-saturate));
-		backdrop-filter: blur(var(--x-glass-blur)) saturate(var(--x-glass-saturate));
-		border: 1px solid var(--x-glass-line);
-		box-shadow: var(--x-glass-shadow-raised);
+		background: var(--popover);
+		border-color: var(--border);
+		box-shadow: var(--popup-shadow);
 	}
 
-	/* ------------------------------ key findings --------------------------- */
-	/* Cards and rows get the same hairline-and-highlight treatment the panels do, so a card
-	   on the content surface reads as an inset plate rather than a second page. */
 	.dark [data-slot="card"] {
-		border-color: var(--x-glass-line);
-		box-shadow: var(--x-glass-highlight);
+		border-color: var(--border);
 	}
 
 	/* ------------------------------ controls ------------------------------- */
-	/* Mac controls are inner-shadowed, not outlined: a 1px inner highlight on top, a barely
-	   there line, and a full-radius pill for buttons and inputs. */
-	.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-	.dark textarea {
-		border-color: var(--x-glass-line);
-		background: color-mix(in oklab, var(--card) 42%, transparent);
-		box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.28);
-	}
-
 	.dark input:focus-visible,
 	.dark textarea:focus-visible {
 		border-color: var(--x-glass-line-strong);
 		box-shadow: var(--x-focus-ring);
 	}
 
-	/* Windows/Linux titlebar: glass instead of a solid band. */
+	/* Windows/Linux titlebar: same black as the page, no band. */
 	.dark [data-slot="window-titlebar"] {
-		background: color-mix(in oklab, var(--background) 62%, transparent);
-		-webkit-backdrop-filter: blur(20px) saturate(170%);
-		backdrop-filter: blur(20px) saturate(170%);
-		border-bottom: 1px solid var(--x-glass-line);
+		background: var(--background);
 	}
 }
 
@@ -6794,31 +6748,6 @@ html[data-find-bar-open] [data-sonner-toaster][data-y-position="top"] {
 }
 
 /* ==========================================================================
-   Ambient desktop behind the glass.
-
-   Glass needs something behind it to refract, and the app fills its own window, so the
-   only thing a floating panel had to blur was a flat colour — which reads as opaque. Two
-   wide, low-alpha washes give the panels something to pick up (and make the 8px gap and
-   the titlebar read as the desktop), without tinting text or touching any surface token.
-   Dark only: light mode keeps its plain page.
-   ========================================================================== */
-@layer base {
-	.dark body {
-		background-color: #07080a;
-		background-image:
-			radial-gradient(
-				1200px 680px at 10% -14%,
-				color-mix(in oklab, var(--primary) 26%, transparent),
-				transparent 64%
-			),
-			radial-gradient(1000px 560px at 92% 4%, rgb(122 92 255 / 0.2), transparent 68%),
-			radial-gradient(820px 760px at 74% 112%, rgb(0 170 200 / 0.14), transparent 72%);
-		background-attachment: fixed;
-		background-repeat: no-repeat;
-	}
-}
-
-/* ==========================================================================
    Training menus — Mac card + segmented control.
 
    The Train page had one card style for every section, an underline tab rail, and a circular
@@ -6849,11 +6778,9 @@ html[data-find-bar-open] [data-sonner-toaster][data-y-position="top"] {
 	}
 
 	.dark .elevated-card {
-		border-color: var(--x-glass-line);
-		background: color-mix(in oklab, var(--card) 62%, transparent);
-		-webkit-backdrop-filter: blur(18px) saturate(150%);
-		backdrop-filter: blur(18px) saturate(150%);
-		box-shadow: var(--x-glass-highlight);
+		border-color: var(--border);
+		background: var(--card);
+		box-shadow: none;
 	}
 
 	.dark .elevated-card.elevated-card-dark-border {
@@ -6918,7 +6845,7 @@ html[data-find-bar-open] [data-sonner-toaster][data-y-position="top"] {
 	}
 
 	.dark .train-segment-active {
-		background: color-mix(in oklab, #ffffff 92%, transparent);
-		color: #0b0c0f !important;
+		background: #ffffff;
+		color: #000000 !important;
 	}
 }

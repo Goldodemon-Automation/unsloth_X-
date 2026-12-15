@@ -1,17 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
-// The macOS-style glass shell is supposed to be two floating panels with the same 12px inset.
+// The dark shell is flat: the sidebar sits flush to the window edge, one tone over the black page,
+// split off by a single hairline, and the content fills the rest with no inset.
 //
-// It was not: the sidebar carried `size-full` from shadcn (width/height 100%) and a utilities-layer
-// utility beats the components-layer geometry below it, so `height: calc(100% - 24px)` never applied.
-// The panel was the container's full height PLUS a 12px top margin. Measured in the served build at a
-// 900px viewport: sidebar bottom 912, content panel bottom 888 -- the sidebar hung 12px past the
-// window edge with its bottom corner clipped, and both review panels saw it (one as H, one as C).
-//
-// With `!important` on the two length declarations the measurement is 888 / 888. These assertions
-// pin the declarations that make the inset real, and the pairing with the content panel, because a
-// bare `calc()` here reads correct and does nothing.
+// It used to be two floating glass panels with a 12px inset. That geometry fought shadcn's
+// `size-full` utility (the sidebar hung 12px past the window bottom until `!important` was added),
+// and the blur, radius and tinted backdrop were removed for a minimal look. These assertions keep
+// the inset from creeping back in half-applied: a margin on either side without the other is what
+// made the shell look crooked before.
 
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -20,36 +17,28 @@ import { readSrc } from "./helpers/kit.ts";
 
 const CSS = readSrc("index.css");
 
-function sidebarRule(): string {
-  const start = CSS.indexOf('.dark [data-sidebar="sidebar"] {');
-  assert.ok(
-    start > 0,
-    "the glass sidebar rule moved: re-anchor this test rather than deleting it",
-  );
-  const end = CSS.indexOf("}", start);
-  return CSS.slice(start, end);
+function rule(selector: string): string {
+  const start = CSS.indexOf(`${selector} {`);
+  assert.ok(start > 0, `the ${selector} rule moved: re-anchor this test rather than deleting it`);
+  return CSS.slice(start, CSS.indexOf("}", start));
 }
 
-test("the sidebar panel's inset geometry outranks the size-full utility", () => {
-  const rule = sidebarRule();
+test("the dark sidebar is flush and separated by a hairline, not a floating panel", () => {
+  const sidebar = rule('.dark [data-sidebar="sidebar"]');
 
-  assert.match(rule, /margin:\s*12px/);
+  assert.doesNotMatch(sidebar, /margin:/, "an inset margin reintroduces the floating panel");
+  assert.doesNotMatch(sidebar, /backdrop-filter:/);
+  assert.doesNotMatch(sidebar, /border/, "no radius, and no second edge line on the inner panel");
   assert.match(
-    rule,
-    /height:\s*calc\(100% - 24px\)\s*!important/,
-    "without !important the utility wins and the panel overhangs the window bottom by 12px",
+    rule('.dark [data-slot="sidebar-container"][data-side="left"]'),
+    /border-right:\s*1px solid var\(--sidebar-border\)/,
   );
-  assert.match(rule, /width:\s*calc\(100% - 24px\)\s*!important/);
 });
 
-test("the content panel uses the same 12px inset on the bottom edge", () => {
-  const start = CSS.indexOf('.dark [data-slot="sidebar-inset"] {');
-  assert.ok(start > 0, "the glass content rule moved: re-anchor this test");
-  const rule = CSS.slice(start, CSS.indexOf("}", start));
+test("the dark content area fills the window with no inset", () => {
+  const content = rule('.dark [data-slot="sidebar-inset"]');
 
-  assert.match(
-    rule,
-    /margin:\s*12px 12px 12px 0/,
-    "the two panels must agree on the bottom inset or the shell looks crooked",
-  );
+  assert.doesNotMatch(content, /margin:/, "the content and sidebar must agree: neither is inset");
+  assert.doesNotMatch(content, /border-radius:/);
+  assert.match(content, /background:\s*var\(--background\)/);
 });
