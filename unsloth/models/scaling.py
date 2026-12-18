@@ -1866,7 +1866,7 @@ def cpt_train(
         if gradient_checkpointing and hasattr(model, "enable_input_require_grads"):
             model.enable_input_require_grads()
     elif train_new_layers_only:
-        # CMT's mode: the inherited weights already do the base model's job, so
+        # New-blocks-only mode: the inherited weights already do the base model's job, so
         # only the blocks expansion inserted are trained. The freeze is explicit
         # per parameter (not just the top module) because embeddings and the lm
         # head sit outside every block and must stay frozen too.
@@ -1993,7 +1993,7 @@ def cpt_train(
     final_dir: Optional[Path] = None
     if save_final:
         # The recovery callback only keeps a checkpoint when the eval mean
-        # improves. A caller with no meaningful suite (CMT evaluates per
+        # improves. A caller with no meaningful suite (one that evaluates per
         # dataset outside the callback's mean) would otherwise get the step-0
         # weights back. Saving the trained model is the only honest answer.
         final_dir = run_dir / "final"

@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 
 from auth.authentication import get_current_subject
 from core import labs
-from core.labs import autoscale, cmt
+from core.labs import autoscale, capacity
 from routes import labs as labs_routes
 
 
@@ -49,18 +49,18 @@ def _jsonl(tmp_path: Path, name: str, rows: int, text: str = "a sentence about t
 
 
 def test_the_shared_sizing_rule_prefers_tokens_then_rows_then_the_floor():
-    from_tokens = cmt.sizing(tokens = 20_000_000, rows = 10)
+    from_tokens = capacity.sizing(tokens = 20_000_000, rows = 10)
     assert from_tokens["rule"] == "tokens"
     assert from_tokens["added_params"] == 4_600_000
 
-    from_rows = cmt.sizing(rows = 20_000)
+    from_rows = capacity.sizing(rows = 20_000)
     assert from_rows["rule"] == "rows"
     assert from_rows["added_params"] == 2_000_000
 
-    empty = cmt.sizing()
+    empty = capacity.sizing()
     assert empty["rule"] == "floor"
-    assert empty["added_params"] == cmt.MIN_ADDED_PARAMS
-    assert cmt.MIN_ADDED_PARAMS <= empty["added_params"] <= cmt.MAX_ADDED_PARAMS
+    assert empty["added_params"] == capacity.MIN_ADDED_PARAMS
+    assert capacity.MIN_ADDED_PARAMS <= empty["added_params"] <= capacity.MAX_ADDED_PARAMS
 
 
 def test_plan_sizes_from_the_dataset_it_was_given(tmp_path):
@@ -71,7 +71,7 @@ def test_plan_sizes_from_the_dataset_it_was_given(tmp_path):
     assert report["sizing"]["rule"] == "tokens"
     assert report["sizing"]["rows"] == 2000
     assert report["sizing"]["tokens"] > 0
-    assert cmt.MIN_ADDED_PARAMS <= report["sizing"]["added_params"] <= cmt.MAX_ADDED_PARAMS
+    assert capacity.MIN_ADDED_PARAMS <= report["sizing"]["added_params"] <= capacity.MAX_ADDED_PARAMS
     assert report["expansion"]["base_params"] > 0
     assert report["expansion"]["target_params"] > report["expansion"]["base_params"]
     assert report["expansion"]["added_params"] > 0
@@ -84,7 +84,7 @@ def test_plan_without_a_dataset_uses_the_floor_and_says_why(tmp_path):
     model = _model(tmp_path)
     report = autoscale.plan({"model": str(model)})
     assert report["sizing"]["rule"] == "floor"
-    assert report["sizing"]["added_params"] == cmt.MIN_ADDED_PARAMS
+    assert report["sizing"]["added_params"] == capacity.MIN_ADDED_PARAMS
     assert any("1M floor" in warning for warning in report["warnings"])
 
 

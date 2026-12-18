@@ -52,8 +52,6 @@ LABS_ACTIONS = (
     "benchmark_pin",
     "benchmark_unpin",
     "benchmark_delete",
-    "cmt_plan",
-    "cmt_run",
     "auto_scale_plan",
     "auto_scale_run",
     "surgery_plan",
@@ -105,12 +103,12 @@ LABS_TOOL = {
     "function": {
         "name": "labs",
         "description": (
-            "Read and operate Unsloth Labs: artifacts, lineage, pipelines, benchmarks, CMT, "
+            "Read and operate Unsloth Labs: artifacts, lineage, pipelines, benchmarks, "
             "auto-scale, model surgery, architecture swap, cleanup, automated training, and "
             "advanced job status. Only the installation owner can call this while "
             "\"Let models train other models\" is on in Settings. Plan actions start nothing; "
-            "run actions write checkpoints or delete data and may need approval. CMT needs Labs "
-            "CMT enabled and a CUDA-class GPU. Pass the same spec object the Labs panel sends."
+            "run actions write checkpoints or delete data and may need approval. "
+            "Pass the same spec object the Labs panel sends."
         ),
         "parameters": {
             "type": "object",
@@ -119,11 +117,10 @@ LABS_TOOL = {
                 "spec": {
                     "type": "object",
                     "description": (
-                        "Panel spec. CMT: {source, datasets:[{repo_id|path, split, eval_fraction}], "
-                        "mode:'cpt'|'finetune', ...}. auto-scale: {model, datasets:[...], method, ...}. "
+                        "Panel spec. auto-scale: {model, datasets:[...], method, ...}. "
                         "surgery: {model, drop_layers, ...}. arch-swap: {source, target, ...}. "
                         "pipeline: {source, name, stages:[{kind, ...}]}. automated: {source, datasets:[...], "
-                        "methods:['cmt'|'cpt'|'fft'], rounds, runs_per_round, ...}."
+                        "methods:['cpt'|'fft'], rounds, runs_per_round, ...}."
                     ),
                 },
                 "path": {"type": "string", "description": "Artifact path for detail or manifest."},
@@ -165,7 +162,7 @@ AUTOMATED_TRAINING_TOOL = {
             "owner's model-access switch and Labs automated-training enabled. Use action=plan "
             "first; action=run launches a real long-running job. Use action=status with its "
             "job_id to follow it. The spec is the Labs automated panel spec: {source, datasets, "
-            "methods:['cmt'|'cpt'|'fft'], rounds, runs_per_round, continue_runs, steps_per_run, "
+            "methods:['cpt'|'fft'], rounds, runs_per_round, continue_runs, steps_per_run, "
             "preset, benchmark:{suites,limit,batch_size}}."
         ),
         "parameters": {
@@ -510,18 +507,6 @@ def execute_labs_tool(arguments: Mapping[str, Any]) -> str:
     if action == "benchmark_delete":
         record_id = str(args.get("record_id") or "").strip()
         return _result(_call_route("labs benchmark delete", routes.delete_benchmark, record_id))
-    if action == "cmt_plan":
-        return _result(
-            _call_route("labs CMT plan", routes.plan_cmt, routes.CmtPlanRequest(spec = _spec(args)))
-        )
-    if action == "cmt_run":
-        return _result(
-            _call_route(
-                "labs CMT run",
-                routes.run_cmt,
-                routes.CmtRunRequest(spec = _spec(args), output_dir = args.get("output_dir")),
-            )
-        )
     if action == "auto_scale_plan":
         return _result(
             _call_route(

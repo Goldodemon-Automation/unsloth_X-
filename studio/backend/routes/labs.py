@@ -28,7 +28,6 @@ from core.labs import (
     artifacts,
     autoscale,
     benchmarks,
-    cmt,
     diff,
     housekeeping,
     lineage,
@@ -125,17 +124,13 @@ class JanitorRulesUpdate(BaseModel):
     roots: Optional[list[str]] = None
 
 
-class CmtPlanRequest(BaseModel):
+class SpecRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     spec: dict[str, Any]
 
 
-class CmtRunRequest(CmtPlanRequest):
-    output_dir: Optional[str] = None
-
-
-class AutoScaleRequest(CmtPlanRequest):
+class AutoScaleRequest(SpecRequest):
     """The model, the datasets it will train on, and any size override."""
 
     output_dir: Optional[str] = None
@@ -499,63 +494,16 @@ def delete_benchmark(record_id: str) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
-# CMT (experimental capacity matching)
+# Output folders
 # ---------------------------------------------------------------------------
 
 
-def _cmt_output_dir(source: str, prefix: str = "cmt") -> Path:
+def _labs_output_dir(source: str, prefix: str) -> Path:
     from utils.paths.storage_roots import outputs_root
 
     name = Path(source.rstrip("/\\")).name or "model"
     safe = "".join(character if character.isalnum() or character in "-_." else "-" for character in name)
     return outputs_root() / f"{prefix}-{safe[:80]}-{uuid.uuid4().hex[:6]}"
-
-
-@router.post("/cmt/plan", dependencies = [Depends(_require_owner)])
-def plan_cmt(request: CmtPlanRequest) -> dict[str, Any]:
-    """Size the expansion and split every dataset, without loading a weight."""
-    _gate("cmt")
-    try:
-        return cmt.plan(request.spec)
-    except Exception as error:  # noqa: BLE001
-        raise _translate(error) from error
-
-
-@router.post("/cmt/run", dependencies = [Depends(_require_owner)])
-def run_cmt(request: CmtRunRequest) -> dict[str, Any]:
-    """Run the whole experiment: split, expand, freeze, train the new blocks, score."""
-    _gate("cmt")
-    try:
-        report = cmt.plan(request.spec)
-    except Exception as error:  # noqa: BLE001
-        raise _translate(error) from error
-    if not report["runnable"]:
-        raise HTTPException(
-            status_code = 400,
-            detail = report.get("blocked_reason") or "This CMT plan cannot run.",
-        )
-    output = (
-        Path(request.output_dir).expanduser()
-        if request.output_dir and request.output_dir.strip()
-        else _cmt_output_dir(report["source"])
-    )
-
-    def work(progress) -> dict[str, Any]:
-        return cmt.run(
-            request.spec,
-            output_dir = str(output),
-            progress = progress,
-        )
-
-    from routes.advanced import _start_job
-
-    return _start_job(
-        "cmt",
-        work,
-        output_dir = str(output),
-        sources = [report["source"]],
-        with_progress = True,
-    )
 
 
 # ---------------------------------------------------------------------------
@@ -589,7 +537,7 @@ def run_auto_scale(request: AutoScaleRequest) -> dict[str, Any]:
     output = (
         Path(request.output_dir).expanduser()
         if request.output_dir and request.output_dir.strip()
-        else _cmt_output_dir(report["model"], prefix = "scaled")
+        else _labs_output_dir(report["model"], prefix = "scaled")
     )
 
     def work(progress) -> dict[str, Any]:
@@ -655,7 +603,7 @@ def run_surgery(request: SurgeryRequest) -> dict[str, Any]:
     output = (
         Path(request.output_dir).expanduser()
         if request.output_dir and request.output_dir.strip()
-        else _cmt_output_dir(report["model"], prefix = "surgery")
+        else _labs_output_dir(report["model"], prefix = "surgery")
     )
 
     def work(progress) -> dict[str, Any]:
@@ -708,7 +656,7 @@ def run_arch_swap(request: ArchSwapRequest) -> dict[str, Any]:
     output = (
         Path(request.output_dir).expanduser()
         if request.output_dir and request.output_dir.strip()
-        else _cmt_output_dir(report["source"], prefix = "swap")
+        else _labs_output_dir(report["source"], prefix = "swap")
     )
 
     def work(progress) -> dict[str, Any]:
@@ -842,10 +790,6 @@ _RESERVED_TRAINING_KEYS = frozenset(
 def _train_adapter(step: dict[str, Any], output_dir: str, progress) -> dict[str, Any]:
     """Train one planned step and return what the engine records as its product.
 
-    ``cmt`` goes through the CMT experiment, which sizes the growth from the
-    step's datasets and trains only the blocks it inserted; it already returns
-    the ``output_dir`` the engine reads.
-
     ``cpt``/``fft`` belong to the Training backend, which needs the job request
     the Training page would send. That request travels in the step's
     ``spec.training_kwargs``; without it this raises instead of reporting a run
@@ -859,11 +803,6 @@ def _train_adapter(step: dict[str, Any], output_dir: str, progress) -> dict[str,
     method = str(step.get("method") or "").strip().lower()
     spec = step.get("spec")
     spec = spec if isinstance(spec, dict) else {}
-
-    if method == "cmt":
-        from core.labs import cmt
-
-        return cmt.run(spec, output_dir = output_dir, progress = progress)
 
     if method in ("cpt", "fft"):
         # The engine flattens ``training_kwargs`` into the step's spec and then
@@ -881,7 +820,7 @@ def _train_adapter(step: dict[str, Any], output_dir: str, progress) -> dict[str,
             }
         if not kwargs:
             raise AutomatedTrainingError(
-                "CPT/FFT automated runs need training_kwargs in the spec; use CMT or supply them"
+                "CPT/FFT automated runs need training_kwargs in the spec"
             )
         from core.training import get_training_backend
 
@@ -922,7 +861,7 @@ def _benchmark_adapter(step: dict[str, Any], artifact: dict[str, Any], progress)
         return {"score": None}
     records = benchmarks.list_records(limit = 200, artifact = path)
     if not records:
-        # CMT writes its trainable checkpoint under subfolders of the step
+        # A stage can write its checkpoint under a subfolder of the step
         # directory, so an exact path match misses records keyed by the
         # subfolder. Fall back to the newest record whose artifact lives under
         # the step directory.
@@ -990,7 +929,7 @@ def run_automated_training(request: AutomatedTrainingRunRequest) -> dict[str, An
     output = (
         Path(request.output_dir).expanduser()
         if request.output_dir and request.output_dir.strip()
-        else _cmt_output_dir(source, prefix = "automated")
+        else _labs_output_dir(source, prefix = "automated")
     )
 
     def work(progress) -> dict[str, Any]:

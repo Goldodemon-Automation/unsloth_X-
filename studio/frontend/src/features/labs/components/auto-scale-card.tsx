@@ -35,9 +35,8 @@ const INPUT_CLASS =
 
 /**
  * The one-step version of the Scaler below: it sizes the growth from the
- * datasets the run will train on, instead of a slider position. CMT does the
- * same sizing inside its own card and then trains the new blocks; for every
- * other method this card grows the checkpoint and hands it back as the model.
+ * datasets the run will train on, instead of a slider position. It grows the
+ * checkpoint and hands it back as the model; the chosen method then trains it.
  */
 export function AutoScaleCard({
   defaultModel = "",
@@ -217,7 +216,7 @@ export function AutoScaleCard({
                 </span>
                 <button
                   type="button"
-                  aria-label={`${t("labs.cmt.removeDataset")}: ${entry.value}`}
+                  aria-label={`${t("labs.autoScale.removeDataset")}: ${entry.value}`}
                   onClick={() => {
                     setDatasets((current) =>
                       current.filter((_, position) => position !== index),

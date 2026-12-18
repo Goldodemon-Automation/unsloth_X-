@@ -21,7 +21,7 @@ export const LABS_PATH_INPUT_CLASS = "@max-2xl/train-card:flex-wrap";
  * The one shell every Labs tab renders into: a card, a title and description,
  * and the same refresh control in the same corner. Owns the refresh button so a
  * tab cannot quietly place it somewhere else or leave it icon-only; a tab with
- * nothing to re-read (CMT writes a plan, it does not list one) passes no
+ * nothing to re-read passes no
  * `onRefresh` and gets no button at all.
  */
 export function LabsPanel({

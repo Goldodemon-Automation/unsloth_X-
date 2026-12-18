@@ -106,9 +106,9 @@ one backend.
 | **llama.cpp architectures** | Install and switch an inference runtime fork — Dory, Bee, Neuralls, IK — from Settings. Assets are host-matched, digest-checked when GitHub reports one, extracted through a validating reader, size-capped, and pinned to GitHub hosts; a failed install never leaves a half-tree marked installed. Owner-only, because it replaces the runtime for everyone |
 | **Optional host allow-list** | `UNSLOTH_TRUSTED_HOSTS` refuses a foreign `Host` when you set it, and changes nothing when you do not |
 | **Caches that earn it** | Device probes, NPU runtime scans, Hub metadata and dataset fingerprints are cached on a key that changes when the answer would — bounded, self-expiring, never a different answer |
-| **Labs** | CMT, Scale-before-training, Benchmarks, Artifacts, Pipelines, the shrink repair preset and Cleanup — each an engine with tests, behind one switch |
-| **Automated training** | Samples 2-8 datasets, runs 2-72 trainings across CMT/CPT/FFT, benchmarks each, keeps the best and continues over rounds |
-| **Run records** | Every merge, scale, CMT and pipeline writes `run_manifest.json` and the license notice beside the checkpoint |
+| **Labs** | Scale-before-training, Benchmarks, Artifacts, Pipelines, the shrink repair preset and Cleanup — each an engine with tests, behind one switch |
+| **Automated training** | Samples 2-8 datasets, runs 2-72 trainings across CPT/FFT, benchmarks each, keeps the best and continues over rounds |
+| **Run records** | Every merge, scale and pipeline writes `run_manifest.json` and the license notice beside the checkpoint |
 | **Licensing** | Original additions are [NRC-3](LICENSE-NRC-3.md); inherited code keeps its upstream license |
 
 ### The Scaler, in two sentences each

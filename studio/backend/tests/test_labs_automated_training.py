@@ -70,7 +70,7 @@ def test_constants_and_presets_shape():
     assert (at.MIN_DATASETS, at.MAX_DATASETS) == (2, 8)
     assert (at.MIN_RUNS, at.MAX_RUNS) == (2, 72)
     assert at.MAX_ROUNDS == 12
-    assert at.METHODS == ("cmt", "cpt", "fft")
+    assert at.METHODS == ("cpt", "fft")
     assert at.CATEGORIES == ("code", "syntax", "reasoning", "general")
     assert issubclass(at.AutomatedTrainingError, ValueError)
 
@@ -103,7 +103,7 @@ def test_normalise_fills_every_default(tmp_path):
     normalised = at.normalise(_spec(tmp_path, datasets=2))
 
     assert normalised["source"] == "unsloth/tiny-base"
-    assert normalised["methods"] == ["cmt", "cpt", "fft"]
+    assert normalised["methods"] == ["cpt", "fft"]
     assert normalised["datasets_per_round"] == 4
     assert normalised["runs_per_round"] == 8
     assert normalised["rounds"] == 2
@@ -144,7 +144,10 @@ def test_normalise_rejects_out_of_bounds_numbers(tmp_path, field, value):
 
 def test_normalise_methods_and_dataset_entries(tmp_path):
     with pytest.raises(at.AutomatedTrainingError, match="Unknown method"):
-        at.normalise(_spec(tmp_path, methods=["cmt", "dpo"]))
+        at.normalise(_spec(tmp_path, methods=["cpt", "dpo"]))
+    # CMT was removed; asking for it is an unknown method, not a silent skip.
+    with pytest.raises(at.AutomatedTrainingError, match="Unknown method"):
+        at.normalise(_spec(tmp_path, methods=["cmt"]))
     with pytest.raises(at.AutomatedTrainingError, match="at least one"):
         at.run(
             _spec(tmp_path, datasets=2, datasets_per_round=2, methods=[]),
@@ -203,11 +206,11 @@ def test_plan_reports_blocked_reasons(tmp_path):
     assert "Unknown method" in bad_method["blocked_reason"]
 
 
-def test_plan_lays_out_cmt_compatible_runs(tmp_path):
+def test_plan_lays_out_runs(tmp_path):
     spec = _spec(
         tmp_path,
         datasets=6,
-        methods=["cmt", "cpt"],
+        methods=["cpt", "fft"],
         datasets_per_round=4,
         runs_per_round=5,
         rounds=2,
@@ -275,7 +278,7 @@ def test_random_datasets_use_the_curated_hub_catalog_for_each_round(tmp_path):
         random_datasets = True,
         datasets_per_round = 4,
         rounds = 2,
-        methods = ["cmt"],
+        methods = ["cpt"],
         runs_per_round = 2,
     )
 
@@ -306,7 +309,7 @@ def test_run_trains_benchmarks_and_returns_the_best(tmp_path):
         tmp_path,
         datasets=2,
         datasets_per_round=2,
-        methods=["cmt"],
+        methods=["cpt"],
         runs_per_round=3,
         continue_runs=2,
         rounds=2,
@@ -315,9 +318,9 @@ def test_run_trains_benchmarks_and_returns_the_best(tmp_path):
     calls: list = []
     benchmark_calls: list = []
     scores = {
-        "run-01-cmt": 0.50,
-        "run-02-cmt": 0.90,
-        "run-03-cmt": 0.70,
+        "run-01-cpt": 0.50,
+        "run-02-cpt": 0.90,
+        "run-03-cpt": 0.70,
         "continue-01": 0.10,
         "continue-02": 0.20,
     }
@@ -333,9 +336,9 @@ def test_run_trains_benchmarks_and_returns_the_best(tmp_path):
     assert summary["failed_runs"] == 0
     assert len(summary["rounds"]) == 2
     assert summary["best"]["score"] == pytest.approx(0.90)
-    assert summary["best"]["method"] == "cmt"
+    assert summary["best"]["method"] == "cpt"
     assert summary["best"]["round"] == 2
-    assert summary["best"]["output_dir"].endswith("run-02-cmt")
+    assert summary["best"]["output_dir"].endswith("run-02-cpt")
     assert len(calls) == len(benchmark_calls) == 10
     assert Path(summary["best"]["output_dir"]).is_dir()
 
@@ -345,7 +348,7 @@ def test_run_prefers_a_score_over_none(tmp_path):
         tmp_path,
         datasets=2,
         datasets_per_round=2,
-        methods=["cmt"],
+        methods=["cpt"],
         runs_per_round=2,
         continue_runs=2,
         rounds=1,
@@ -355,10 +358,10 @@ def test_run_prefers_a_score_over_none(tmp_path):
         output_dir=tmp_path / "out",
         train=_trainer([]),
         benchmark=_benchmark(
-            {"run-01-cmt": None, "run-02-cmt": 0.4, "continue-01": None, "continue-02": None}
+            {"run-01-cpt": None, "run-02-cpt": 0.4, "continue-01": None, "continue-02": None}
         ),
     )
-    assert summary["best"]["output_dir"].endswith("run-02-cmt")
+    assert summary["best"]["output_dir"].endswith("run-02-cpt")
     assert summary["best"]["score"] == pytest.approx(0.4)
 
 
@@ -367,7 +370,7 @@ def test_run_keeps_the_earliest_candidate_on_a_tie(tmp_path):
         tmp_path,
         datasets=2,
         datasets_per_round=2,
-        methods=["cmt"],
+        methods=["cpt"],
         runs_per_round=3,
         continue_runs=2,
         rounds=1,
@@ -378,15 +381,15 @@ def test_run_keeps_the_earliest_candidate_on_a_tie(tmp_path):
         train=_trainer([]),
         benchmark=_benchmark(
             {
-                "run-01-cmt": 0.5,
-                "run-02-cmt": 0.5,
-                "run-03-cmt": 0.5,
+                "run-01-cpt": 0.5,
+                "run-02-cpt": 0.5,
+                "run-03-cpt": 0.5,
                 "continue-01": 0.5,
                 "continue-02": 0.5,
             }
         ),
     )
-    assert summary["best"]["output_dir"].endswith("run-01-cmt")
+    assert summary["best"]["output_dir"].endswith("run-01-cpt")
 
 
 def test_continue_training_starts_from_the_round_winner(tmp_path):
@@ -394,7 +397,7 @@ def test_continue_training_starts_from_the_round_winner(tmp_path):
         tmp_path,
         datasets=2,
         datasets_per_round=2,
-        methods=["cmt"],
+        methods=["cpt"],
         runs_per_round=3,
         continue_runs=3,
         rounds=1,
@@ -406,9 +409,9 @@ def test_continue_training_starts_from_the_round_winner(tmp_path):
         train=_trainer(calls),
         benchmark=_benchmark(
             {
-                "run-01-cmt": 0.1,
-                "run-02-cmt": 0.9,
-                "run-03-cmt": 0.5,
+                "run-01-cpt": 0.1,
+                "run-02-cpt": 0.9,
+                "run-03-cpt": 0.5,
                 "continue-01": 0.05,
                 "continue-02": 0.05,
                 "continue-03": 0.05,
@@ -416,7 +419,7 @@ def test_continue_training_starts_from_the_round_winner(tmp_path):
         ),
     )
     winner = summary["rounds"][0]["runs"][1]
-    assert winner["label"] == "run-02-cmt"
+    assert winner["label"] == "run-02-cpt"
     continued = [step for step in calls if step["kind"] == "continue"]
     assert len(continued) == 3
     for step in continued:
@@ -431,7 +434,7 @@ def test_one_failed_run_does_not_kill_the_round(tmp_path):
         tmp_path,
         datasets=2,
         datasets_per_round=2,
-        methods=["cmt"],
+        methods=["cpt"],
         runs_per_round=4,
         continue_runs=2,
         rounds=1,
@@ -439,21 +442,21 @@ def test_one_failed_run_does_not_kill_the_round(tmp_path):
     summary = at.run(
         spec,
         output_dir=tmp_path / "out",
-        train=_trainer([], fail={"run-02-cmt"}),
+        train=_trainer([], fail={"run-02-cpt"}),
         benchmark=_benchmark(
             {
-                "run-01-cmt": 0.3,
-                "run-02-cmt": 0.99,
-                "run-03-cmt": 0.6,
-                "run-04-cmt": 0.4,
+                "run-01-cpt": 0.3,
+                "run-02-cpt": 0.99,
+                "run-03-cpt": 0.6,
+                "run-04-cpt": 0.4,
                 "continue-01": 0.2,
                 "continue-02": 0.2,
             },
-            fail={"run-03-cmt"},
+            fail={"run-03-cpt"},
         ),
     )
     round_record = summary["rounds"][0]
-    assert summary["best"]["output_dir"].endswith("run-03-cmt") is False
+    assert summary["best"]["output_dir"].endswith("run-03-cpt") is False
     assert summary["best"]["score"] == pytest.approx(0.4)
     assert summary["failed_runs"] == 2
     assert {failure["stage"] for failure in round_record["failures"]} == {"train", "benchmark"}
@@ -467,7 +470,7 @@ def test_every_failed_candidate_raises_naming_the_round(tmp_path):
         tmp_path,
         datasets=2,
         datasets_per_round=2,
-        methods=["cmt"],
+        methods=["cpt"],
         runs_per_round=2,
         rounds=1,
     )
@@ -485,40 +488,30 @@ def test_default_trainer_requires_an_adapter_for_cpt_and_fft(tmp_path):
         at.run(spec, output_dir=tmp_path / "out")
 
 
-def test_default_adapters_run_cmt_and_warn_about_missing_benchmark(tmp_path, monkeypatch):
-    from core.labs import cmt
-
-    seen: list = []
-
-    def fake_cmt_run(run_spec, *, output_dir, progress = None, token = None):
-        seen.append((run_spec, output_dir))
-        Path(output_dir).mkdir(parents = True, exist_ok = True)
-        return {"output_dir": output_dir}
-
-    monkeypatch.setattr(cmt, "run", fake_cmt_run)
+def test_a_missing_benchmark_adapter_warns_instead_of_scoring(tmp_path):
+    calls: list = []
     spec = _spec(
         tmp_path,
         datasets=2,
         datasets_per_round=2,
-        methods=["cmt"],
+        methods=["cpt"],
         runs_per_round=2,
         continue_runs=2,
         rounds=1,
     )
-    summary = at.run(spec, output_dir=tmp_path / "out")
+    summary = at.run(spec, output_dir=tmp_path / "out", train=_trainer(calls))
 
-    assert len(seen) == 4
-    assert all(run_spec["mode"] == "cpt" for run_spec, _ in seen)
+    assert len(calls) == 4
+    assert all(step["spec"]["mode"] == "cpt" for step in calls)
     assert summary["best"]["score"] is None
     assert any("benchmark" in warning.lower() for warning in summary["warnings"])
-
 
 def test_manifest_is_written_under_the_output_directory(tmp_path):
     spec = _spec(
         tmp_path,
         datasets=2,
         datasets_per_round=2,
-        methods=["cmt"],
+        methods=["cpt"],
         runs_per_round=2,
         continue_runs=2,
         rounds=1,
@@ -527,7 +520,7 @@ def test_manifest_is_written_under_the_output_directory(tmp_path):
         spec,
         output_dir=tmp_path / "out",
         train=_trainer([]),
-        benchmark=_benchmark({"run-01-cmt": 0.2, "run-02-cmt": 0.1, "continue-01": 0.0, "continue-02": 0.0}),
+        benchmark=_benchmark({"run-01-cpt": 0.2, "run-02-cpt": 0.1, "continue-01": 0.0, "continue-02": 0.0}),
     )
     manifest_path = tmp_path / "out" / "run_manifest.json"
     assert manifest_path.is_file()
@@ -551,7 +544,7 @@ def test_progress_reports_every_stage(tmp_path):
         tmp_path,
         datasets=2,
         datasets_per_round=2,
-        methods=["cmt"],
+        methods=["cpt"],
         runs_per_round=2,
         continue_runs=2,
         rounds=1,
@@ -561,7 +554,7 @@ def test_progress_reports_every_stage(tmp_path):
         output_dir=tmp_path / "out",
         progress=lambda payload: stages.append(payload["stage"]),
         train=_trainer([]),
-        benchmark=_benchmark({"run-01-cmt": 0.2, "run-02-cmt": 0.1, "continue-01": 0.0, "continue-02": 0.0}),
+        benchmark=_benchmark({"run-01-cpt": 0.2, "run-02-cpt": 0.1, "continue-01": 0.0, "continue-02": 0.0}),
     )
     assert {
         "round-start",
@@ -580,7 +573,7 @@ def test_keyboard_interrupt_is_never_swallowed(tmp_path):
         tmp_path,
         datasets=2,
         datasets_per_round=2,
-        methods=["cmt"],
+        methods=["cpt"],
         runs_per_round=2,
         rounds=1,
     )

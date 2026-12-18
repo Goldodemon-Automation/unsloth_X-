@@ -93,18 +93,13 @@ def test_cpu_rejects_a_method_the_trainer_cannot_run():
         )
 
 
-def test_cmt_plan_collects_two_datasets(monkeypatch):
-    monkeypatch.setattr("core.labs.feature_enabled", lambda _feature: True)
-    plan = self_training.plan_self_training(
-        "Improve code reasoning",
-        method = "cmt",
-        max_steps = 8,
-        hardware = _hardware("dgpu", "cuda:0"),
-    )
-
-    assert plan["method"] == "cmt"
-    assert len(plan["datasets"]) == 2
-    assert len({entry["repo_id"] for entry in plan["datasets"]}) == 2
+def test_cmt_is_not_a_method_any_more():
+    with pytest.raises(self_training.SelfTrainingError, match="Unknown training method"):
+        self_training.plan_self_training(
+            "Improve code reasoning",
+            method = "cmt",
+            hardware = _hardware("dgpu", "cuda:0"),
+        )
 
 
 def test_execute_starts_a_training_job(monkeypatch):

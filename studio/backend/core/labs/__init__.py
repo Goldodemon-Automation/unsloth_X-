@@ -65,16 +65,6 @@ FEATURES: tuple[dict[str, Any], ...] = (
         "studio": True,
     },
     {
-        "id": "cmt",
-        "label": "CMT",
-        "description": (
-            "Capacity matched to the data: split 2+ datasets, grow the model by the "
-            "size their content justifies, freeze the base, and train only the new blocks."
-        ),
-        "status": "alpha",
-        "studio": True,
-    },
-    {
         "id": "housekeeping",
         "label": "Cleanup studio",
         "description": (
@@ -109,8 +99,8 @@ FEATURES: tuple[dict[str, Any], ...] = (
         "label": "Scale before training",
         "description": (
             "Grow a checkpoint by the 1M-700M its training data justifies, then train "
-            "the method you chose on the larger model. CMT trains only what it grows; "
-            "this stage grows and leaves the training to you."
+            "the method you chose on the larger model. This stage only grows; the "
+            "training is left to you."
         ),
         "status": "alpha",
         "studio": False,
@@ -150,7 +140,7 @@ FEATURES: tuple[dict[str, Any], ...] = (
         "label": "Automated training",
         "description": (
             "Sample 2-8 datasets by category (code, syntax or reasoning), train 2-72 "
-            "runs across CMT, CPT and FFT, benchmark each one, keep the best and "
+            "runs across CPT and FFT, benchmark each one, keep the best and "
             "continue-train it 2-72 more times over repeated rounds."
         ),
         "status": "alpha",

@@ -58,7 +58,6 @@ const CATEGORY_LABEL: Record<AutomatedCategory, TranslationKey> = {
 };
 
 const METHOD_LABEL: Record<AutomatedMethod, TranslationKey> = {
-  cmt: "labs.automated.methodCmt",
   cpt: "labs.automated.methodCpt",
   fft: "labs.automated.methodFft",
 };
@@ -144,7 +143,7 @@ export function AutomatedTrainingPanel(): ReactElement {
   const [randomDatasets, setRandomDatasets] = useState(false);
   const [rows, setRows] = useState<DatasetRow[]>([newRow(), newRow()]);
   const [methods, setMethods] = useState<AutomatedMethod[]>(
-    DEFAULT_SPEC.methods ?? ["cmt", "cpt"],
+    DEFAULT_SPEC.methods ?? ["cpt", "fft"],
   );
   const [datasetsPerRound, setDatasetsPerRound] = useState(
     String(DEFAULT_SPEC.datasets_per_round),

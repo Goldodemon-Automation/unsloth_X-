@@ -103,12 +103,13 @@ test("categories are limited to the four known values", () => {
   assert.equal(isAutomatedCategory(3), false);
 });
 
-test("methods are limited to cmt, cpt and fft", () => {
-  assert.deepEqual([...AUTOMATED_METHODS], ["cmt", "cpt", "fft"]);
+test("methods are limited to cpt and fft", () => {
+  assert.deepEqual([...AUTOMATED_METHODS], ["cpt", "fft"]);
   for (const method of AUTOMATED_METHODS) {
     assert.equal(isAutomatedMethod(method), true);
   }
   assert.equal(isAutomatedMethod("cora"), false);
+  assert.equal(isAutomatedMethod("cmt"), false);
   assert.equal(isAutomatedMethod(null), false);
 });
 

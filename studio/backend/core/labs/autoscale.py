@@ -3,15 +3,12 @@
 
 """Scale before training: grow a checkpoint by the size its data justifies.
 
-CMT and this stage answer the same first question -- how much capacity does this
-dataset pay for? -- and then part ways:
+Auto-scale answers one question -- how much capacity does this dataset pay for? --
+and only grows the checkpoint. The method the user picked (LoRA, QLoRA, full, CPT)
+then trains that larger model normally.
 
-* CMT freezes everything it inherited and trains only the blocks it inserted.
-* Auto-scale only grows the checkpoint. The method the user picked (LoRA, QLoRA,
-  full, CPT) then trains that larger model normally.
-
-The sizing rule is shared with CMT instead of restated here, so the 1M-700M band
-and the rows fallback cannot drift apart. Nothing in this module trains.
+The sizing rule lives in ``core.labs.capacity``, so the 1M-700M band and the rows
+fallback have one definition. Nothing in this module trains.
 
 Two limits are the engine's, and the plan says so rather than hiding them:
 
@@ -26,7 +23,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Callable, Mapping, Optional, Sequence
 
-from core.labs import cmt
+from core.labs import capacity
 
 
 def _override(value: Any) -> Optional[int]:
@@ -36,10 +33,10 @@ def _override(value: Any) -> Optional[int]:
         parsed = float(value)
     except (TypeError, ValueError) as error:
         raise ValueError("added_params must be a number.") from error
-    if parsed < cmt.MIN_ADDED_PARAMS or parsed > cmt.MAX_ADDED_PARAMS:
+    if parsed < capacity.MIN_ADDED_PARAMS or parsed > capacity.MAX_ADDED_PARAMS:
         raise ValueError(
-            f"added_params must be between {cmt._format_params(cmt.MIN_ADDED_PARAMS)} and "
-            f"{cmt._format_params(cmt.MAX_ADDED_PARAMS)}."
+            f"added_params must be between {capacity.format_params(capacity.MIN_ADDED_PARAMS)} and "
+            f"{capacity.format_params(capacity.MAX_ADDED_PARAMS)}."
         )
     return int(parsed)
 
@@ -68,7 +65,7 @@ def _datasets(spec: Mapping[str, Any]) -> list[dict[str, str]]:
         if not repo_id and not path:
             raise ValueError(f"Dataset {index} has no path.")
         if repo_id:
-            if not cmt._HUB_ID.match(repo_id):
+            if not capacity.HUB_ID.match(repo_id):
                 raise ValueError(
                     f"Dataset {index} is not a Hub id: {repo_id!r}. It needs to look like 'owner/name'."
                 )
@@ -108,7 +105,7 @@ def plan(spec: Mapping[str, Any], *, token: Optional[str] = None) -> dict[str, A
 
     entries = _datasets(spec)
     inspected = [
-        cmt.inspect_file(entry["path"]) for entry in entries if entry.get("path")
+        capacity.inspect_file(entry["path"]) for entry in entries if entry.get("path")
     ]
     hub = [entry["repo_id"] for entry in entries if entry.get("repo_id")]
     rows = _hint(spec, "rows") or sum(
@@ -116,7 +113,7 @@ def plan(spec: Mapping[str, Any], *, token: Optional[str] = None) -> dict[str, A
     )
     tokens = _hint(spec, "tokens") or sum(int(entry["tokens_estimate"]) for entry in inspected)
 
-    size = cmt.sizing(rows, tokens)
+    size = capacity.sizing(rows, tokens)
     added = _override(spec.get("added_params")) or int(size["added_params"])
 
     try:
@@ -161,9 +158,9 @@ def plan(spec: Mapping[str, Any], *, token: Optional[str] = None) -> dict[str, A
         )
     if per_layer and actual_added > added * 1.5:
         warnings.append(
-            f"The engine inserts whole blocks, so the real growth is ~{cmt._format_params(actual_added)} "
-            f"(one block at this width is ~{cmt._format_params(per_layer)}), not "
-            f"~{cmt._format_params(added)}. Plan for the larger number."
+            f"The engine inserts whole blocks, so the real growth is ~{capacity.format_params(actual_added)} "
+            f"(one block at this width is ~{capacity.format_params(per_layer)}), not "
+            f"~{capacity.format_params(added)}. Plan for the larger number."
         )
 
     engine = scaled.get("engine") or {}
@@ -177,17 +174,17 @@ def plan(spec: Mapping[str, Any], *, token: Optional[str] = None) -> dict[str, A
         blocked_reason = blocked_reason or (
             "The expansion engine could not project a larger checkpoint for this model."
         )
-    if per_layer and per_layer > cmt.MAX_ADDED_PARAMS:
+    if per_layer and per_layer > capacity.MAX_ADDED_PARAMS:
         blocked = True
         blocked_reason = (
-            f"One block on this checkpoint is ~{cmt._format_params(per_layer)}, already above the "
-            f"{cmt._format_params(cmt.MAX_ADDED_PARAMS)} ceiling. The engine cannot add less than one block."
+            f"One block on this checkpoint is ~{capacity.format_params(per_layer)}, already above the "
+            f"{capacity.format_params(capacity.MAX_ADDED_PARAMS)} ceiling. The engine cannot add less than one block."
         )
 
     return {
         "model": model,
         "method": str(spec.get("method") or "depth"),
-        "sizing": {**size, "added_params": added, "added_label": cmt._format_params(added),
+        "sizing": {**size, "added_params": added, "added_label": capacity.format_params(added),
                    "source": "override" if _override(spec.get("added_params")) else size["rule"]},
         "datasets": [
             {
@@ -212,11 +209,11 @@ def plan(spec: Mapping[str, Any], *, token: Optional[str] = None) -> dict[str, A
         ],
         "expansion": {
             "base_params": base_params,
-            "base_label": cmt._format_params(base_params),
+            "base_label": capacity.format_params(base_params),
             "added_params": actual_added,
-            "added_label": cmt._format_params(actual_added),
+            "added_label": capacity.format_params(actual_added),
             "target_params": target_params,
-            "target_label": cmt._format_params(target_params),
+            "target_label": capacity.format_params(target_params),
             "growth_factor": float(projection.get("growth_factor") or 0.0),
             "params_per_layer": per_layer,
             "new_layers": new_layers,
@@ -260,7 +257,7 @@ def run(
     checkpoint = out / "scaled"
 
     stage("loading", f"Loading {report['model']} on CPU...")
-    model, device = cmt.load_cpu_model(report["model"], token)
+    model, device = capacity.load_cpu_model(report["model"], token)
 
     stage(
         "expanding",
@@ -280,7 +277,7 @@ def run(
 
     stage("saving", f"Saving the scaled checkpoint to {checkpoint}...")
     model.save_pretrained(str(checkpoint))
-    tokenizer = cmt.load_tokenizer(report["model"], token)
+    tokenizer = capacity.load_tokenizer(report["model"], token)
     tokenizer.save_pretrained(str(checkpoint))
 
     final_params = int(expansion.get("final_params") or report["expansion"]["target_params"])

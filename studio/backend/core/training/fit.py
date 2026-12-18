@@ -239,8 +239,8 @@ def estimate(spec: Mapping[str, Any]) -> dict[str, Any]:
             )
         if method in ("full", "cpt") and verdict == "over":
             suggestions.append(
-                "Full training keeps fp32 optimizer state for every parameter. Use LoRA/QLoRA, "
-                "or freeze the base and train only new blocks (CMT)."
+                "Full training keeps fp32 optimizer state for every parameter. Use LoRA/QLoRA "
+                "instead."
             )
         if accumulation > 1:
             suggestions.append(

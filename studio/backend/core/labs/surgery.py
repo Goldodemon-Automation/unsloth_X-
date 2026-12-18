@@ -38,7 +38,7 @@ from pathlib import Path
 from typing import Any, Callable, Mapping, Optional, Sequence
 
 from core.advanced import merge, policy as policy_module, run_manifest, tensor_io
-from core.labs import cmt
+from core.labs import capacity
 
 MIN_FFN_KEEP = 0.25
 MAX_EXPERTS = 16
@@ -528,7 +528,7 @@ def plan(spec: Mapping[str, Any]) -> dict[str, Any]:
             [
                 f"Upcycling writes {experts} copies of every FFN tensor, so the FFN share of the "
                 f"checkpoint is written {experts} times and the result is "
-                f"{cmt._format_params(after_params)} parameters "
+                f"{capacity.format_params(after_params)} parameters "
                 f"({report_ratio(after_params, base_params)} of the source).",
                 "The router starts at zero, so with top_k=1 the converted model computes exactly "
                 "what the dense model computed. Until it is trained every expert is a copy and "
@@ -551,7 +551,7 @@ def plan(spec: Mapping[str, Any]) -> dict[str, Any]:
             "head_dim": head_dim,
             "ffn_width": ffn_width,
             "params": base_params,
-            "params_label": cmt._format_params(base_params),
+            "params_label": capacity.format_params(base_params),
             "bytes": base_bytes,
             "bytes_label": _format_bytes(base_bytes),
         },
@@ -588,7 +588,7 @@ def plan(spec: Mapping[str, Any]) -> dict[str, Any]:
         ),
         "projection": {
             "params": after_params,
-            "params_label": cmt._format_params(after_params),
+            "params_label": capacity.format_params(after_params),
             "bytes": after_bytes,
             "bytes_label": _format_bytes(after_bytes),
             "ratio": round(after_params / base_params, 4) if base_params else 1.0,

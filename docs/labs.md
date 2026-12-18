@@ -38,13 +38,12 @@ not copy the list into the frontend.
 | `artifacts` | studio | The Artifacts studio: produced checkpoints, provenance, legal next steps |
 | `pipelines` | studio | The Pipelines planner: plan a merge → scale → train → quantize → benchmark chain |
 | `benchmarks` | studio | The Benchmark studio: score an artifact, keep the report, compare later |
-| `cmt` | studio | CMT: per-dataset splits, capacity-matched expansion, new-blocks-only training |
 | `housekeeping` | studio | The Cleanup studio: output and HF-cache sizes, guarded delete |
 | `auto-scale` | feature | The wizard card that grows a checkpoint by the size its own datasets justify |
 | `manifest-viewer` | feature | The raw `run_manifest.json` beside an artifact |
 | `scale-from-artifact` | feature | Hand one artifact's path to the Scaler |
 | `training-continuation` | feature | Make an artifact the Training model in one click |
-| `automated-training` | studio | The Automated training loop: sample datasets, run CMT/CPT/FFT trainings, benchmark each and continue the best |
+| `automated-training` | studio | The Automated training loop: sample datasets, run CPT/FFT trainings, benchmark each and continue the best |
 
 Each row in the Settings tab toggles one of these. A feature that is off says so
 on its own page (`LabsOffCard`) rather than disappearing.
@@ -67,7 +66,7 @@ same convention the post-training Regression Guard uses.
 for one setting. Each round it:
 
 1. Samples 2–8 datasets by category: code, syntax or reasoning.
-2. Runs 2–72 training runs across CMT, CPT and FFT.
+2. Runs 2–72 training runs across CPT and FFT.
 3. Benchmarks every output with the Benchmark studio.
 4. Keeps the best checkpoint, continues training it 2–72 more times, and
    repeats for N rounds.
@@ -78,13 +77,12 @@ round count the user gave; it does not decide on its own that the search is
 done. It writes the usual `run_manifest.json` and benchmark records, so an
 abandoned round is still traceable.
 
-The three methods are not interchangeable, and the loop says so:
-
-* **CMT** runs directly: it owns its datasets, per-dataset splits and eval, so
-  it needs no extra trainer settings.
-* **CPT** and **FFT** need `training_kwargs` for the dataset, method and
-  parameters the trainer expects, because they post a normal training start
-  rather than the CMT route.
+There is no built-in trainer. **CPT** and **FFT** both post a normal training
+start, so each run needs `training_kwargs` carrying the dataset, method and
+parameters the trainer expects. The Automated page does not send them yet, so a
+run started from the page is refused at its first step with
+`CPT/FFT automated runs need training_kwargs in the spec`; the engine and the
+`automated_training` tool accept them today.
 
 A category that cannot be sampled, or a method whose `training_kwargs` are
 missing, is reported rather than skipped silently. The Best-pick helpers in
@@ -92,56 +90,28 @@ missing, is reported rather than skipped silently. The Best-pick helpers in
 rule it uses to choose between outputs: the higher mean candidate score wins,
 unscored records go last, and ties keep the input order.
 
-## CMT is one job and one experiment
+## Scale before training
 
-CMT (`core/labs/cmt.py`) loads the base on CPU, splits every local dataset into
-its own train and held-out rows, expands the checkpoint with
-`force_small_growth=True`, freezes every inherited parameter, and trains only
-the inserted blocks. Each held-out split becomes one held-out perplexity task in
-the same `cpt_train` call, so the per-dataset delta comes from the training run
-itself rather than a second eval pass.
+`core/labs/autoscale.py` sizes the growth from the data, expands the checkpoint,
+saves it, and leaves training to the method the user picks. It is the
+data-sized alternative to the Scaler's slider.
 
-The sizing rule is `clamp(((1.7 * megatokens + 12) / 10) * 1M, 1M, 700M)`, with
-the row fallback at 1M per 10k rows. It is a heuristic, and the page says so.
-Two limits are honest, not bugs:
+The sizing rule lives in `core/labs/capacity.py`:
+`clamp(((1.7 * megatokens + 12) / 10) * 1M, 1M, 700M)`, with a fallback of 1M
+per 10k rows. It is a heuristic, and the card says so. Tokens are estimated at
+four characters per token from local files only. Two limits are honest, not
+bugs:
 
 * The engine inserts whole blocks. If the requested growth is smaller than one
   block, the plan reports the block's size as the real growth.
 * These additions are routinely below the 2x range where growth gains have been
-  measured. That is allowed by the Scaler now, but the manifest still records
-  `floor_bypassed: true` so the run is marked as outside the evidenced range.
+  measured, so the run passes `force_small_growth=True` and the manifest records
+  `floor_bypassed: true`.
 
-CMT v1 reads local `.jsonl`, `.json`, `.parquet`, `.csv` and `.txt` files. It
-does not download Hub datasets during planning.
-
-### CMT is also a method in the trainer
-
-While the `cmt` experiment is on, the wizard's method picker offers **CMT** next
-to LoRA/QLoRA/Full/CPT. Picking it swaps the dataset, preset, parameter and
-advanced cards for the CMT card, because CMT owns its datasets, per-dataset
-splits, eval and steps. The trainer's Start button is replaced by a note: CMT
-never posts `/api/training/start`, and `startFreshTrainingRun()` refuses the
-method before a payload is built. Everything the run needs travels to
-`/api/labs/cmt/run` instead.
-
-Two consequences are deliberate:
-
-* CMT is offered only on a CUDA-class host. It loads in fp16, expands the
-  checkpoint and trains dense new blocks; CPU and Apple Silicon hosts cannot.
-* Turning the experiment off resets a persisted `cmt` selection to `lora`, so a
-  stale browser cannot sit on an engine whose routes now answer 403.
-
-`toBackendTrainingType("cmt")` throws. That is the boundary: the trainer's
-`training_type` literal has no CMT member, and the tests pin the refusal.
-
-## Scale before training
-
-`core/labs/autoscale.py` shares CMT's sizing rule and then stops: it expands the
-checkpoint, saves it, and leaves training to the method the user picks. It is
-the data-sized alternative to the Scaler's slider.
-
-The wizard shows it as **Scale from the dataset** whenever `auto-scale` is on
-and the method is not CMT (CMT does the same sizing internally). It accepts one
+The wizard shows it as **Scale from the dataset** inside the Model scaling card
+whenever `auto-scale` is on. That card is hidden for a model the Scaler refuses
+(quantized, an adapter, Mixture-of-Experts, an unsupported family, or no
+readable size). It accepts one
 local dataset path per line, plans without loading a weight, then runs one job
 that writes a `scaled/` checkpoint and its manifest. *Use as the training model*
 points the wizard at that folder; the run itself stays a separate, normal start.
@@ -189,7 +159,7 @@ Backend (`studio/backend/tests/`):
 
 ```bash
 pytest tests/test_labs.py tests/test_labs_artifacts.py \
-  tests/test_labs_benchmarks.py tests/test_labs_cmt.py \
+  tests/test_labs_benchmarks.py tests/test_labs_automated_training.py \
   tests/test_labs_autoscale.py tests/test_labs_housekeeping.py -q
 ```
 
@@ -197,7 +167,7 @@ Frontend (`studio/frontend/`):
 
 ```bash
 node --experimental-strip-types --test tests/labs-feature-gate.test.ts
-node --experimental-strip-types --test tests/training-method-cmt.test.ts
+node --experimental-strip-types --test tests/scaler-support.test.ts
 node --experimental-strip-types --test tests/sidebar-nav-backend-parity.test.ts
 ```
 

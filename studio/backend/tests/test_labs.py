@@ -161,7 +161,8 @@ def test_every_studio_route_is_closed_while_labs_is_off(monkeypatch):
         json = {"spec": {"source": "/tmp/none", "stages": [{"kind": "benchmark"}]}},
     )
     assert planned.status_code == 403
-    assert client.post("/api/labs/cmt/plan", json = {"spec": {}}).status_code == 403
+    # CMT was removed: its routes no longer exist, gated or not.
+    assert client.post("/api/labs/cmt/plan", json = {"spec": {}}).status_code == 404
     assert client.post("/api/labs/surgery/plan", json = {"spec": {}}).status_code == 403
     assert client.post("/api/labs/arch-swap/plan", json = {"spec": {}}).status_code == 403
     assert (

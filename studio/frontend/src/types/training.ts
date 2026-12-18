@@ -8,9 +8,7 @@ export type TrainingMethod =
   | "full"
   | "cpt"
   | "rl"
-  | "cora"
-  // Labs experiment: capacity matched training runs on its own engine, not the trainer.
-  | "cmt";
+  | "cora";
 
 export function isTrainingMethod(value: unknown): value is TrainingMethod {
   return (
@@ -19,13 +17,11 @@ export function isTrainingMethod(value: unknown): value is TrainingMethod {
     value === "full" ||
     value === "cpt" ||
     value === "rl" ||
-    value === "cora" ||
-    value === "cmt"
+    value === "cora"
   );
 }
 
 export function isAdapterMethod(method: TrainingMethod): boolean {
-  // CMT inserts whole transformer blocks and trains them densely, so no LoRA variant applies.
   return (
     method === "lora" ||
     method === "qlora" ||

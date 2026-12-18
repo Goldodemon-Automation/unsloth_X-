@@ -14,7 +14,6 @@ import { ArchSwapPanel } from "./components/arch-swap-panel";
 import { ArtifactsPanel } from "./components/artifacts-panel";
 import { AutomatedTrainingPanel } from "./components/automated-training-panel";
 import { BenchmarksPanel } from "./components/benchmarks-panel";
-import { CmtPanel } from "./components/cmt-panel";
 import { JanitorPanel } from "./components/janitor-panel";
 import { LabsFeatureGate } from "./components/labs-off-card";
 import { LineagePanel } from "./components/lineage-panel";
@@ -32,7 +31,6 @@ type StudioTab =
   | "pipelines"
   | "benchmarks"
   | "automated"
-  | "cmt"
   | "surgery"
   | "swap"
   | "lineage"
@@ -43,7 +41,6 @@ const TABS: ReadonlyArray<readonly [StudioTab, TranslationKey]> = [
   ["pipelines", "labs.tab.pipelines"],
   ["benchmarks", "labs.tab.benchmarks"],
   ["automated", "labs.tab.automated"],
-  ["cmt", "labs.tab.cmt"],
   ["surgery", "labs.tab.surgery"],
   ["swap", "labs.tab.swap"],
   ["lineage", "labs.tab.lineage"],
@@ -166,11 +163,6 @@ export function LabsPage(): ReactElement {
             {tab === "automated" ? (
               <LabsFeatureGate feature="automated-training">
                 <AutomatedTrainingPanel />
-              </LabsFeatureGate>
-            ) : null}
-            {tab === "cmt" ? (
-              <LabsFeatureGate feature="cmt">
-                <CmtPanel />
               </LabsFeatureGate>
             ) : null}
             {tab === "surgery" ? (

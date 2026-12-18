@@ -7,7 +7,7 @@ The user supplies a pool of datasets and a starting checkpoint. Each round then:
 
 1. samples a category-balanced subset of the pool,
 2. spreads a user-chosen number of runs over those datasets and the selected
-   methods (CMT, CPT and FFT, where FFT means full fine-tuning),
+   methods (CPT and FFT, where FFT means full fine-tuning),
 3. trains and benchmarks every run,
 4. continue-trains the round winner a few more times and re-benchmarks it,
 5. keeps the best checkpoint of the round.
@@ -36,7 +36,7 @@ MAX_DATASETS = 8
 MIN_RUNS = 2
 MAX_RUNS = 72
 MAX_ROUNDS = 12
-METHODS = ("cmt", "cpt", "fft")
+METHODS = ("cpt", "fft")
 CATEGORIES = ("code", "syntax", "reasoning", "general")
 
 #: A curated, public Hub pool for ``random_datasets``. Planning stays offline and seeded, so a
@@ -72,7 +72,7 @@ Progress = Callable[[dict[str, Any]], None]
 Trainer = Callable[[dict[str, Any], str, Optional[Progress]], Mapping[str, Any]]
 Benchmarker = Callable[[dict[str, Any], Mapping[str, Any], Optional[Progress]], Mapping[str, Any]]
 
-_METHOD_LABELS = {"cmt": "CMT", "cpt": "CPT", "fft": "FFT"}
+_METHOD_LABELS = {"cpt": "CPT", "fft": "FFT"}
 
 
 class AutomatedTrainingError(ValueError):
@@ -193,7 +193,7 @@ def _methods(value: Any) -> list[str]:
     if value is None:
         return list(METHODS)
     if isinstance(value, str) or not isinstance(value, (list, tuple)):
-        raise AutomatedTrainingError("methods must be a list of 'cmt', 'cpt' or 'fft'.")
+        raise AutomatedTrainingError("methods must be a list of 'cpt' or 'fft'.")
     chosen: list[str] = []
     for raw in value:
         method = str(raw or "").strip().lower()
@@ -416,7 +416,7 @@ def _method_sequence(methods: Sequence[str], count: int, rng: random.Random) -> 
 
 
 def _run_datasets(sampled: Sequence[Mapping[str, Any]], run_index: int) -> list[dict[str, Any]]:
-    """A deterministic CMT-sized subset: at least two, at most the whole sample."""
+    """A deterministic subset: at least two, at most the whole sample."""
     span = len(sampled)
     if span <= MIN_DATASETS:
         return [dict(entry) for entry in sampled]
@@ -434,7 +434,7 @@ def _run_spec(
     steps: int,
     seed: int,
 ) -> dict[str, Any]:
-    """A spec a CMT adapter can pass straight to ``cmt.run``."""
+    """The spec a training adapter receives for one run."""
     spec = dict(normalised["training_kwargs"])
     spec.update(
         {
@@ -512,12 +512,10 @@ def _plan_from(normalised: Mapping[str, Any]) -> dict[str, Any]:
             f"{len(pool)}-dataset curated public catalog in the app, not from arbitrary Hub search "
             "results, and the seed reproduces the picks."
         )
-    missing_adapters = [method for method in normalised["methods"] if method != "cmt"]
-    if missing_adapters:
-        names = ", ".join(_METHOD_LABELS.get(method, method.upper()) for method in missing_adapters)
-        warnings.append(
-            f"{names} runs need adapters supplied to run(); the default trainer only runs CMT."
-        )
+    names = ", ".join(_METHOD_LABELS.get(method, method.upper()) for method in normalised["methods"])
+    warnings.append(
+        f"{names} runs need a training adapter supplied to run(); there is no built-in trainer."
+    )
     warnings.append(
         "Hardware is not checked at plan time: every method runs wherever its adapter runs, "
         "so a plan is runnable on a CPU-only host even when it would be slow."
@@ -571,20 +569,6 @@ def plan(spec: Mapping[str, Any]) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 # Run adapters
 # ---------------------------------------------------------------------------
-
-
-def _default_train(
-    step: Mapping[str, Any], output_dir: str, progress: Optional[Progress]
-) -> Mapping[str, Any]:
-    method = str(step.get("method") or "").strip().lower()
-    if method != "cmt":
-        raise AutomatedTrainingError(
-            f"No training adapter was supplied for {_METHOD_LABELS.get(method, method.upper())}. "
-            "The default trainer only runs CMT; pass train=... for CPT or FFT."
-        )
-    from core.labs import cmt
-
-    return cmt.run(step["spec"], output_dir=output_dir, progress=progress)
 
 
 def _default_benchmark(
@@ -680,15 +664,11 @@ def run(
         raise AutomatedTrainingError(planned.get("blocked_reason") or "This plan cannot run.")
 
     if train is None:
-        missing = [method for method in normalised["methods"] if method != "cmt"]
-        if missing:
-            names = ", ".join(_METHOD_LABELS.get(method, method.upper()) for method in missing)
-            raise AutomatedTrainingError(
-                f"No training adapter was supplied for {names}. Pass train=... to run those methods."
-            )
-        trainer: Trainer = _default_train
-    else:
-        trainer = train
+        names = ", ".join(_METHOD_LABELS.get(method, method.upper()) for method in normalised["methods"])
+        raise AutomatedTrainingError(
+            f"No training adapter was supplied for {names}. Pass train=... to run those methods."
+        )
+    trainer: Trainer = train
 
     using_default_benchmark = benchmark is None
     scorer: Benchmarker = _default_benchmark if benchmark is None else benchmark

@@ -5,8 +5,7 @@
 
 The tool is off unless the owner turns on "Let models train other models" in
 Settings. It plans one job -- hardware, base checkpoint, dataset, method and
-hyperparameters -- then either starts it through the normal Training route or,
-for CMT, through the Labs CMT engine.
+hyperparameters -- then starts it through the normal Training route.
 
 "Better than itself" is not a promise: a fine-tune can regress, and nothing here
 scores the result against the starting checkpoint. The tool says that in its
@@ -29,9 +28,8 @@ from utils.self_training_settings import get_self_training_enabled
 
 SELF_TRAINING_TOOL_NAME = "train_model"
 
-METHODS = ("cmt", "lora", "qlora", "cora", "cpt", "fft")
+METHODS = ("lora", "qlora", "cora", "cpt", "fft")
 _METHOD_LABELS = {
-    "cmt": "CMT (grow the model, train only the new blocks)",
     "lora": "LoRA",
     "qlora": "QLoRA",
     "cora": "CoRA",
@@ -48,7 +46,6 @@ _METHOD_ALIASES = {
     "qlora": "qlora",
     "lora": "lora",
     "cora": "cora",
-    "cmt": "cmt",
     "fft": "fft",
     "cpt": "cpt",
 }
@@ -64,7 +61,7 @@ SELF_TRAINING_TOOL = {
             "Train or fine-tune a model on this machine. Use when the user asks you to train, "
             "fine-tune, or improve a model. The server inspects the real hardware, chooses a "
             "base checkpoint, a public Hub dataset and safe defaults when you omit them, then "
-            "starts ONE real training job. Supported methods: cmt, lora, qlora, cora, cpt, fft. "
+            "starts ONE real training job. Supported methods: lora, qlora, cora, cpt, fft. "
             "Call with action='start' and an objective. The result includes the plan, the job id, "
             "the output location and where to watch progress; call action='status' with that job_id "
             "to read progress later. Training is compute-heavy and can take a long time. A run is "
@@ -87,10 +84,9 @@ SELF_TRAINING_TOOL = {
                 },
                 "method": {
                     "type": "string",
-                    "enum": ["auto", "cmt", "lora", "qlora", "cora", "cpt", "fft"],
+                    "enum": ["auto", "lora", "qlora", "cora", "cpt", "fft"],
                     "description": (
-                        "Training method. auto picks a safe method for the detected hardware. "
-                        "CMT needs the Labs CMT feature and a CUDA-class GPU, and uses two datasets."
+                        "Training method. auto picks a safe method for the detected hardware."
                     ),
                 },
                 "base_model": {
@@ -105,7 +101,7 @@ SELF_TRAINING_TOOL = {
                     "items": {"type": "string"},
                     "description": (
                         "Optional Hugging Face dataset ids (owner/name). Omit to let the tool pick "
-                        "from its curated catalog. CMT needs at least two; other methods use the first."
+                        "from its curated catalog. Training uses the first."
                     ),
                 },
                 "dataset_split": {
@@ -116,7 +112,7 @@ SELF_TRAINING_TOOL = {
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 500,
-                    "description": "Optimizer steps for this run. Default 60 (100 for CMT).",
+                    "description": "Optimizer steps for this run. Default 60.",
                 },
                 "format_type": {
                     "type": "string",
@@ -137,11 +133,6 @@ SELF_TRAINING_TOOL = {
                 "pending_id": {
                     "type": "string",
                     "description": "Pending id returned by a deferred start; alias for job_id in status.",
-                },
-                "kind": {
-                    "type": "string",
-                    "enum": ["training", "cmt"],
-                    "description": "Kind returned by a start call, for action=status.",
                 },
             },
             "required": [],
@@ -284,7 +275,6 @@ def _objective_category(objective: str) -> str:
 
 def _dataset_choices(
     objective: str,
-    method: str,
     requested: Any,
     *,
     split: str,
@@ -304,11 +294,8 @@ def _dataset_choices(
                 f"{value!r} is not a Hugging Face dataset id. It needs to look like 'owner/name'."
             )
 
-    wanted = 2 if method == "cmt" else 1
+    wanted = 1
     chosen = explicit[:wanted]
-    if method != "cmt" and len(explicit) > 1:
-        # Non-CMT training takes one dataset; name that rather than silently pretending otherwise.
-        pass
     category = _objective_category(objective)
     preferred = [entry for entry in catalog if entry[2] == category]
     fallback = [entry for entry in catalog if entry[2] != category]
@@ -328,17 +315,6 @@ def _dataset_choices(
 
 def _check_method(method: str, hardware: Mapping[str, Any]) -> tuple[bool, str]:
     target = hardware["_target"]
-    if method == "cmt":
-        try:
-            from core.labs import feature_enabled
-
-            labs_on = feature_enabled("cmt")
-        except Exception:
-            labs_on = False
-        if not labs_on:
-            return False, "CMT is a Labs feature. Enable Labs and CMT in Settings first."
-        if target.kind != "dgpu":
-            return False, "CMT needs a CUDA-class GPU; this host resolved to a non-GPU target."
     if target.kind == "cpu" and method not in ("qlora", "cora"):
         return False, (
             "This machine has no trainable accelerator, so only QLoRA and CoRA can run here."
@@ -474,33 +450,6 @@ def _training_request(
     return request
 
 
-def _cmt_spec(
-    base_model: str,
-    datasets: list[dict[str, Any]],
-    *,
-    max_steps: int,
-) -> dict[str, Any]:
-    return {
-        "source": base_model,
-        "mode": "finetune",
-        "datasets": [
-            {
-                "repo_id": entry["repo_id"],
-                "split": entry.get("split") or "train",
-                "eval_fraction": 0.1,
-            }
-            for entry in datasets[:8]
-        ],
-        "max_steps": max_steps,
-        "batch_size": 1,
-        "gradient_accumulation": 4,
-        "max_seq_length": 2048,
-        "learning_rate": 2e-4,
-        "eval_every": 20,
-        "patience": 4,
-    }
-
-
 def plan_self_training(
     objective: str,
     *,
@@ -520,38 +469,8 @@ def plan_self_training(
     requested = _normalise_method(method)
     chosen_method = _choose_method(requested, facts)
     base = _base_model(base_model)
-    if chosen_method == "cmt":
-        steps = _steps(max_steps, default=100)
-        dataset_entries = _dataset_choices(
-            objective_text, chosen_method, datasets, split=dataset_split
-        )
-        settings = _cmt_spec(base, dataset_entries, max_steps=steps)
-        cmt_plan: Optional[dict[str, Any]] = None
-        try:
-            from core.labs import cmt
-
-            cmt_plan = cmt.plan(settings)
-        except Exception as exc:  # noqa: BLE001 - shown in the plan, not hidden
-            cmt_plan = {"runnable": False, "blocked_reason": str(exc)}
-        return {
-            "objective": objective_text,
-            "method": chosen_method,
-            "method_label": _METHOD_LABELS[chosen_method],
-            "base_model": base,
-            "datasets": dataset_entries,
-            "settings": settings,
-            "hardware": _public_hardware(facts),
-            "runnable": bool(cmt_plan.get("runnable")),
-            "blocked_reason": cmt_plan.get("blocked_reason"),
-            "cmt_plan": cmt_plan,
-            "quality_note": (
-                "No evaluation is run automatically. A fine-tune can improve one behaviour and "
-                "regress another; compare it before replacing the model you use."
-            ),
-        }
-
     steps = _steps(max_steps, default=60)
-    dataset_entries = _dataset_choices(objective_text, chosen_method, datasets, split=dataset_split)
+    dataset_entries = _dataset_choices(objective_text, datasets, split=dataset_split)
     settings = _method_settings(chosen_method, facts, max_steps=steps)
     return {
         "objective": objective_text,
@@ -641,62 +560,10 @@ def _start_training(request: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-def _start_cmt(plan: Mapping[str, Any]) -> dict[str, Any]:
-    from core.labs import cmt
-    from routes.advanced import _start_job
-    from utils.paths.storage_roots import outputs_root
-
-    report = plan.get("cmt_plan") or {}
-    if not report.get("runnable"):
-        raise SelfTrainingError(report.get("blocked_reason") or "This CMT plan cannot run.")
-    source = str(plan["base_model"])
-    slug = re.sub(r"[^a-z0-9_-]+", "-", source.lower())[-60:] or "model"
-    output = outputs_root() / f"self-train-cmt-{slug}-{uuid.uuid4().hex[:6]}"
-
-    def work(progress) -> dict[str, Any]:
-        return cmt.run(plan["settings"], output_dir=str(output), progress=progress)
-
-    try:
-        record = _start_job(
-            "cmt",
-            work,
-            output_dir=str(output),
-            sources=[source],
-            with_progress=True,
-        )
-    except Exception as exc:
-        detail = getattr(exc, "detail", None) or str(exc)
-        raise SelfTrainingError(f"CMT did not start: {detail}") from exc
-    return {
-        "kind": "cmt",
-        "job_id": record.get("job_id"),
-        "status": record.get("status", "running"),
-        "output_dir": str(output),
-        "message": "CMT is running through the Labs advanced-job engine.",
-    }
-
-
-def _status(job_id: str, kind: str = "") -> dict[str, Any]:
+def _status(job_id: str) -> dict[str, Any]:
     job_id = str(job_id or "").strip()
     if not job_id:
         raise SelfTrainingError("job_id is required for action=status.")
-    if kind == "cmt":
-        from routes.advanced import job_status
-
-        try:
-            record = job_status(job_id)
-        except Exception as exc:
-            detail = getattr(exc, "detail", None) or str(exc)
-            raise SelfTrainingError(f"Could not read CMT job: {detail}") from exc
-        return {
-            "kind": "cmt",
-            "job_id": record["job_id"],
-            "status": record["status"],
-            "progress": record.get("progress"),
-            "error": record.get("error"),
-            "output_dir": record.get("output_dir"),
-        }
-
     from dataclasses import asdict
 
     from core.training.training import get_training_backend
@@ -738,11 +605,7 @@ def _result_payload(
         "output_dir": launched.get("output_dir"),
         "message": launched.get("message"),
         "plan": {key: value for key, value in plan.items() if key != "training_request"},
-        "watch": (
-            "Open Training to follow this job."
-            if launched.get("kind") == "training"
-            else "Ask this tool with action='status' and the job_id to read CMT progress."
-        ),
+        "watch": "Open Training to follow this job.",
     }
 
 
@@ -802,11 +665,7 @@ def _defer_start(plan: Mapping[str, Any]) -> tuple[str, dict[str, Any]]:
             return
         record["status"] = "starting"
         try:
-            record["job"] = (
-                _start_cmt(plan) if plan["method"] == "cmt" else _start_training(
-                    plan["training_request"]
-                )
-            )
+            record["job"] = _start_training(plan["training_request"])
             record["status"] = record["job"].get("status") or "running"
         except Exception as exc:  # noqa: BLE001 - surfaced through status
             record["status"] = "failed"
@@ -826,7 +685,7 @@ def _pending_status(record: Mapping[str, Any]) -> dict[str, Any]:
     if job:
         try:
             return {
-                **_status(str(job.get("job_id") or ""), str(job.get("kind") or "")),
+                **_status(str(job.get("job_id") or "")),
                 "pending_id": record["pending_id"],
             }
         except SelfTrainingError:
@@ -860,7 +719,7 @@ def execute_self_training_tool(arguments: Mapping[str, Any]) -> str:
         result = (
             _pending_status(pending)
             if pending is not None
-            else _status(lookup, str(args.get("kind") or "").strip().lower())
+            else _status(lookup)
         )
         return json.dumps(result, indent=2, default=str)
     if action != "start":
@@ -893,7 +752,7 @@ def execute_self_training_tool(arguments: Mapping[str, Any]) -> str:
                 plan,
                 {
                     "status": "queued",
-                    "kind": "training" if plan["method"] != "cmt" else "cmt",
+                    "kind": "training",
                     "job_id": None,
                     "message": (
                         "Training is queued. It starts as soon as this chat turn finishes, "
@@ -905,7 +764,5 @@ def execute_self_training_tool(arguments: Mapping[str, Any]) -> str:
             indent=2,
             default=str,
         )
-    launched = _start_cmt(plan) if plan["method"] == "cmt" else _start_training(
-        plan["training_request"]
-    )
+    launched = _start_training(plan["training_request"])
     return json.dumps(_result_payload(plan, launched), indent=2, default=str)

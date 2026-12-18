@@ -632,139 +632,6 @@ export async function applyJanitorRules(
   return readJson<JanitorApplyResult>(response, "rules apply");
 }
 
-export interface CmtDataset {
-  path: string;
-  repo_id?: string | null;
-  /**
-   * Whether the plan actually measured this dataset. False for a Hub dataset,
-   * whose rows and tokens stay placeholders until the run downloads it. Never
-   * infer this from a zero: an empty local file measures as zero rows too.
-   */
-  measured: boolean;
-  name: string;
-  text_column: string | null;
-  eval_fraction: number;
-  bytes: number;
-  rows: number;
-  eval_rows: number;
-  train_rows: number;
-  tokens_estimate: number;
-  notes: string[];
-}
-
-export interface CmtPlan {
-  source: string;
-  mode: "cpt" | "finetune";
-  added_source: "tokens" | "override";
-  datasets: CmtDataset[];
-  totals: {
-    datasets: number;
-    /** The figures below are subtotals over the measured datasets only. */
-    measured_datasets: number;
-    unmeasured_datasets: number;
-    rows: number;
-    train_rows: number;
-    eval_rows: number;
-    tokens_estimate: number;
-    train_tokens_estimate: number;
-    train_tokens_label: string;
-  };
-  sizing: {
-    rule: string;
-    added_params: number;
-    added_label: string;
-    suggested_from_tokens: number;
-    suggested_from_rows: number;
-    min_added_params: number;
-    max_added_params: number;
-    note: string;
-  };
-  expansion: {
-    base_params: number;
-    base_label: string;
-    target_params: number;
-    target_label: string;
-    added_params: number;
-    added_label: string;
-    growth_factor: number;
-    params_per_layer: number;
-    new_layers: number;
-    floor_bypassed: boolean;
-    growth_floor: number | null;
-    supported: boolean;
-    notes: string[];
-  };
-  training: {
-    mode: string;
-    method: string;
-    max_steps: number;
-    suggested_steps: number;
-    batch_size: number;
-    gradient_accumulation: number;
-    max_seq_length: number;
-    learning_rate: number;
-    eval_every: number;
-    patience: number;
-    seed: number;
-    train_tokens_per_step: number;
-    note: string;
-  };
-  dependencies: {
-    available: boolean;
-    missing: string[];
-    install_hint: string;
-  };
-  warnings: string[];
-  blocked: boolean;
-  blocked_reason: string | null;
-  runnable: boolean;
-  notes: string[];
-}
-
-export interface CmtDatasetSpec {
-  /** A local file. Empty when the entry names a Hub dataset instead. */
-  path: string;
-  repo_id?: string;
-  subset?: string | null;
-  split?: string | null;
-  name?: string;
-  text_column?: string | null;
-  eval_fraction?: number;
-}
-
-export interface CmtSpec {
-  source: string;
-  datasets: CmtDatasetSpec[];
-  mode: "cpt" | "finetune";
-  added_params?: number | null;
-  max_steps?: number;
-  batch_size?: number;
-  gradient_accumulation?: number;
-  max_seq_length?: number;
-  learning_rate?: number;
-  eval_every?: number;
-  patience?: number;
-  seed?: number;
-}
-
-export async function planCmt(
-  spec: CmtSpec,
-  signal?: AbortSignal,
-): Promise<CmtPlan> {
-  const response = await authFetch(`${BASE}/cmt/plan`, {
-    ...jsonRequest({ spec }, "POST"),
-    signal,
-  });
-  return readJson<CmtPlan>(response, "CMT plan");
-}
-
-export async function runCmt(spec: CmtSpec): Promise<LabsJob> {
-  const response = await authFetch(`${BASE}/cmt/run`, {
-    ...jsonRequest({ spec }, "POST"),
-  });
-  return readJson<LabsJob>(response, "CMT run");
-}
-
 export interface AutoScaleSpec {
   /** The checkpoint to grow: a local folder or a Hub id. */
   model: string;
@@ -1015,7 +882,7 @@ export type AutomatedTrainingCategory =
   | "reasoning"
   | "general";
 
-export type AutomatedTrainingMethod = "cmt" | "cpt" | "fft";
+export type AutomatedTrainingMethod = "cpt" | "fft";
 
 export interface AutomatedTrainingDatasetSpec {
   path?: string;

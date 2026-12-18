@@ -1159,8 +1159,8 @@ def run(
 
     A target below the base checkpoint dispatches to :func:`_run_shrink`; anything
     larger is depth/width expansion, which is function-preserving and needs CPT to
-    unlock the new capacity. ``force_small_growth`` is still accepted for the CMT
-    path, which adds capacity sized by its datasets.
+    unlock the new capacity. ``force_small_growth`` is accepted for auto-scale, which
+    adds capacity sized by its datasets.
     """
 
     def stage(name: str, message: str, **extra: Any) -> None:

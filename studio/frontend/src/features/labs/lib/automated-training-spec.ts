@@ -13,7 +13,7 @@ export const AUTOMATED_CATEGORIES = [
 export type AutomatedCategory = (typeof AUTOMATED_CATEGORIES)[number];
 
 /** The training methods the automated loop can schedule, in a fixed order. */
-export const AUTOMATED_METHODS = ["cmt", "cpt", "fft"] as const;
+export const AUTOMATED_METHODS = ["cpt", "fft"] as const;
 export type AutomatedMethod = (typeof AUTOMATED_METHODS)[number];
 
 export interface AutomatedLimit {
@@ -113,7 +113,7 @@ export function defaultAutomatedTrainingSpec(): AutomatedTrainingSpec {
       { path: "", name: "", category: "general", eval_fraction: 0.1 },
     ],
     random_datasets: false,
-    methods: ["cmt", "cpt"],
+    methods: ["cpt", "fft"],
     datasets_per_round: 2,
     runs_per_round: 4,
     rounds: 3,

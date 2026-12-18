@@ -138,13 +138,13 @@ def test_labs_specs_drop_embedded_tokens(monkeypatch):
         captured.update(request.spec)
         return {"runnable": True}
 
-    monkeypatch.setattr("routes.labs.plan_cmt", fake_plan)
+    monkeypatch.setattr("routes.labs.plan_auto_scale", fake_plan)
 
     studio_access.execute_labs_tool(
         {
-            "action": "cmt_plan",
+            "action": "auto_scale_plan",
             "spec": {
-                "source": "org/base",
+                "model": "org/base",
                 "datasets": [{"repo_id": "org/data", "hf_token": "secret"}],
                 "hf_token": "secret",
             },

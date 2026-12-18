@@ -293,22 +293,11 @@ def test_run_is_owner_only_and_presets_is_not(monkeypatch):
 # ---------------------------------------------------------------------------
 
 
-def test_the_train_adapter_runs_cmt_through_the_cmt_experiment(monkeypatch):
-    seen = {}
-
-    def fake_run(spec, *, output_dir, progress = None):
-        seen.update({"spec": spec, "output_dir": output_dir, "progress": progress})
-        return {"output_dir": output_dir, "manifest_path": "m.json"}
-
+def test_the_train_adapter_refuses_cmt_which_was_removed(monkeypatch):
     _fake_engine(monkeypatch)
-    monkeypatch.setattr("core.labs.cmt.run", fake_run)
-    progress = lambda payload: None
-    spec = {"source": "/models/base", "mode": "cpt"}
 
-    result = labs_routes._train_adapter({"method": "cmt", "spec": spec}, "/out/run-01", progress)
-
-    assert result["output_dir"] == "/out/run-01"
-    assert seen == {"spec": spec, "output_dir": "/out/run-01", "progress": progress}
+    with pytest.raises(FakeAutomatedTrainingError, match="Unknown automated training method"):
+        labs_routes._train_adapter({"method": "cmt", "spec": {}}, "/out/run-01", None)
 
 
 def test_the_train_adapter_refuses_cpt_without_training_kwargs(monkeypatch):
@@ -320,7 +309,6 @@ def test_the_train_adapter_refuses_cpt_without_training_kwargs(monkeypatch):
         )
 
     assert "training_kwargs" in str(error.value)
-    assert "use CMT or supply them" in str(error.value)
 
 
 def test_the_train_adapter_hands_cpt_to_the_training_backend(monkeypatch):
