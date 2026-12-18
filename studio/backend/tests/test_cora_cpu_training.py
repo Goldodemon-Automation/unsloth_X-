@@ -14,6 +14,7 @@ from pathlib import Path
 
 from core.training.training import (
     cpu_fp32_weights_fit,
+    cpu_full_finetune_fits,
     normalize_training_optimizer_for_device,
 )
 
@@ -116,13 +117,41 @@ def test_worker_hands_the_preset_to_the_trainer():
     assert 'trainer.training_preset = config.get("training_preset")' in source
 
 
-def test_cpu_load_is_gated_to_cora_and_qlora():
+def test_cpu_load_no_longer_refuses_by_preset():
+    # LoRA, full finetuning and CPT run through stock transformers on a CPU host, so the load
+    # must not refuse them by preset any more. RL never reaches this branch (worker dispatch).
     body = _func_src(_TRAINER, "load_model")
     assert "cpu_training_host()" in body
-    # Full finetuning, plain LoRA, CPT and RL need Unsloth's GPU loaders; one of those reaching
-    # this path would crash, so the gate names both recipes it accepts and refuses the rest.
-    assert 'not in ("cora", "qlora")' in body
+    assert 'not in ("cora", "qlora")' not in body
+    assert "CoRA and QLoRA can train here" not in body
     assert "self._load_cpu_model(" in body
+
+
+def test_full_finetune_fit_counts_four_fp32_copies():
+    gb = 1024**3
+    assert cpu_full_finetune_fits(None, 3 * gb)
+    assert cpu_full_finetune_fits(2 * gb, None)
+    # A 0.5B model is ~1 GB in fp16, so ~2 GB in fp32: weights, gradients and two AdamW moments
+    # need ~8 GB, plus 2 GB headroom, so it fits a 16 GB host with 12 GB free.
+    assert cpu_full_finetune_fits(2 * gb, 12 * gb)
+    # A 1.5B model is ~3 GB in fp32 and needs ~14 GB with headroom: it does not fit 12 GB free.
+    assert not cpu_full_finetune_fits(3 * gb, 12 * gb)
+    # The boundary is exact: 4 x weights + headroom must not exceed what is free.
+    assert cpu_full_finetune_fits(1 * gb, 6 * gb)
+    assert not cpu_full_finetune_fits(1 * gb, 6 * gb - 1)
+
+
+def test_full_finetune_never_drops_to_bf16():
+    body = _func_src(_TRAINER, "_load_cpu_model")
+    # The LoRA bf16 fallback and the planner's bf16 both leave a full finetune's base in fp32.
+    assert "not full_finetuning" in body
+    assert 'plan.dtype == "bfloat16" and not full_finetuning' in body
+    # The old refusal is gone, and a full finetune that cannot fit is refused by name, with the
+    # memory numbers, rather than being silently loaded or quietly downgraded.
+    assert "CPU training supports the CoRA LoRA recipe only" not in body
+    assert "if full_finetuning and fp32_bytes and available is not None" in body
+    assert "cpu_full_finetune_fits(fp32_bytes, available)" in body
+    assert "is not dropped to bf16" in body
 
 
 def test_cpu_loader_uses_plain_transformers():

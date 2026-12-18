@@ -2389,7 +2389,7 @@ export const hi = {
             bee: "Bee (BeeLlama.cpp)",
             neurall: "Neuralls llama.cpp (neurall/llama.cpp)",
             ik: "IK (ik_llama.cpp)",
-            x: "X- LLama.zig (coming soon)",
+            x: "LLama.X- (llz)",
           },
         },
         title: "GGUF इनफ़रेंस इंजन",

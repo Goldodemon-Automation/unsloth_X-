@@ -8383,6 +8383,62 @@ def _llama_server_key_via_env() -> bool:
     return sys.platform == "win32" and not str(auth_root()).isascii()
 
 
+_LLZ_BINARY_NAMES = frozenset({"llz", "llz.exe"})
+
+
+def _is_llz_binary(binary: object) -> bool:
+    """Whether *binary* is LLama.X-'s llz, which takes `llz serve` instead of llama-server's flags."""
+    return Path(str(binary)).name.lower() in _LLZ_BINARY_NAMES
+
+
+def _flag_value(argv: list, *names: str) -> Optional[str]:
+    for name in names:
+        if name in argv and argv.index(name) + 1 < len(argv):
+            return argv[argv.index(name) + 1]
+    return None
+
+
+def _llz_serve_argv(binary: str, run_cmd: list) -> list:
+    """The `llz serve` command for the model, port and context a llama-server argv names.
+
+    load_model builds the llama-server argv with every flag that runtime knows, and retries
+    append more. llz needs only the model, host, port and context, so its argv is rebuilt
+    from those and the rest is ignored. `-c 0` (the model's own length) falls back to llz's
+    default context, since llz does not read the trained length from the file.
+    """
+    model = _flag_value(run_cmd, "-m", "--model")
+    port = _flag_value(run_cmd, "--port")
+    ctx = _flag_value(run_cmd, "-c", "--ctx-size")
+    if not model or not port:
+        raise RuntimeError("llz serve needs a model path and a port in its launch command")
+    argv = [
+        binary,
+        "serve",
+        model,
+        "--host",
+        "127.0.0.1",
+        "--port",
+        port,
+        "--model-id",
+        Path(model).stem,
+    ]
+    if ctx not in (None, "0"):
+        argv += ["--ctx", ctx]
+    return argv
+
+
+def _llz_serve_env(env: Optional[dict], api_key: Optional[str]) -> dict:
+    """The child env for llz. The key goes in the environment, never on the command line, and
+    a LLZ_API_KEY inherited from the user's shell is dropped when this launch has no key, so
+    the server never starts requiring a key the Studio does not send."""
+    child = dict(env or {})
+    if api_key:
+        child["LLZ_API_KEY"] = api_key
+    else:
+        child.pop("LLZ_API_KEY", None)
+    return child
+
+
 def _llama_server_key_launch(
     key: str, previous: "Optional[Path]" = None
 ) -> "tuple[list[str], dict[str, str], Optional[Path]]":
@@ -10329,6 +10385,7 @@ class LlamaCppBackend:
             from utils.llama_cpp_architectures import (
                 active_architecture_directory,
                 active_architecture_id,
+                installed_binary,
             )
 
             architecture_id = active_architecture_id()
@@ -10348,7 +10405,12 @@ class LlamaCppBackend:
         if architecture_id != "normal":
             hit, locked = (None, None)
             if architecture_dir is not None:
-                hit, locked = _scan_pinned(_layout_candidates(architecture_dir))
+                # LLama.X- ships llz, not llama-server, so its install record names the binary.
+                recorded = installed_binary(architecture_id)
+                if recorded is not None and _is_llz_binary(recorded):
+                    hit, locked = _scan_pinned([recorded])
+                else:
+                    hit, locked = _scan_pinned(_layout_candidates(architecture_dir))
             if hit:
                 return hit
             logger.warning(
@@ -31157,7 +31219,8 @@ class LlamaCppBackend:
                 import secrets as _secrets
 
                 _key_on = _llama_server_api_key_enabled()
-                if _key_on and not server_caps.get("supports_api_key_file", True):
+                # llz has no --api-key-file, but it takes the key from LLZ_API_KEY, so it keeps the key.
+                if _key_on and not server_caps.get("supports_api_key_file", True) and not _is_llz_binary(binary):
                     # A custom build predating --api-key-file would exit on the flag; run it keyless as before.
                     logger.warning(
                         "This llama-server build has no --api-key-file; starting it without an API key."
@@ -32794,15 +32857,18 @@ class LlamaCppBackend:
                                 self._close_attempt_log()
                                 self._health_wait_cancelled = True
                                 return False
+                            # llz takes its own argv, and its key rides in the environment.
+                            _child_argv = _llz_serve_argv(binary, run_cmd) if _is_llz_binary(binary) else run_cmd
+                            _child_env = _llz_serve_env(env, self._api_key) if _is_llz_binary(binary) else env
                             _spawned = _spawn_on_lifetime_thread(
                                 lambda: subprocess.Popen(
-                                    run_cmd,
+                                    _child_argv,
                                     stdout = subprocess.PIPE,
                                     stderr = subprocess.STDOUT,
                                     text = True,
                                     encoding = "utf-8",
                                     errors = "replace",
-                                    env = env,
+                                    env = _child_env,
                                     cwd = _spawn_cwd,
                                     **_windows_hidden_subprocess_kwargs(),
                                     **_child_popen_kwargs(),

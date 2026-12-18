@@ -203,7 +203,7 @@ def test_ik_linux_never_picks_a_gpu_asset(monkeypatch):
 def test_dory_falls_back_to_pinned_source_without_a_release(monkeypatch):
     monkeypatch.setattr(arch, "_active_id", lambda: "normal")
     monkeypatch.setattr(arch, "_latest_release", lambda repo, force_refresh = False: None)
-    monkeypatch.setattr(arch, "_source_build_tools", lambda: (True, None))
+    monkeypatch.setattr(arch, "_source_build_tools", lambda profile = None: (True, None))
 
     status = arch.get_status()
     by_id = {profile["id"]: profile for profile in status["profiles"]}
@@ -213,14 +213,16 @@ def test_dory_falls_back_to_pinned_source_without_a_release(monkeypatch):
     assert by_id["dory"]["installable"] is True
     assert by_id["dory"]["source_build"] is True
     assert by_id["dory"]["source_commit"] == "1c3cdd23787750814aa21a070dc4d6dc451af871"
-    assert by_id["x"]["reason"] == "build_not_ready"
-    assert by_id["x"]["selectable"] is False
+    # LLama.X- is a pinned cargo source build now, so it takes the same fallback as Dory.
+    assert by_id["x"]["reason"] == "source_build"
+    assert by_id["x"]["source_build"] is True
+    assert by_id["x"]["source_commit"] == arch._BY_ID["x"].source_commit
 
 
 def test_dory_source_build_is_blocked_when_cmake_is_missing(monkeypatch):
     monkeypatch.setattr(arch, "_active_id", lambda: "normal")
     monkeypatch.setattr(arch, "_latest_release", lambda repo, force_refresh = False: None)
-    monkeypatch.setattr(arch, "_source_build_tools", lambda: (False, "cmake"))
+    monkeypatch.setattr(arch, "_source_build_tools", lambda profile = None: (False, "cmake"))
 
     status = arch.get_status()
     dory = next(profile for profile in status["profiles"] if profile["id"] == "dory")
@@ -893,7 +895,7 @@ def test_source_install_builds_the_pinned_commit_and_records_it(monkeypatch):
         progress(0.9)
 
     monkeypatch.setattr(arch, "_download_asset", _fake_source_download)
-    monkeypatch.setattr(arch, "_source_build_tools", lambda: (True, None))
+    monkeypatch.setattr(arch, "_source_build_tools", lambda profile = None: (True, None))
     monkeypatch.setattr(arch, "_run_source_build", _fake_source_build)
 
     marker = arch._install_from_source(profile, progress = lambda _value: None)

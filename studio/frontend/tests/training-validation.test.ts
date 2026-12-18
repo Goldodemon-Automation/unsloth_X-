@@ -223,21 +223,28 @@ test("training validation rejects MLX-incompatible training modes", () => {
 });
 
 test("a simulated run ignores the host's method limits", () => {
-  const cpuFull = {
+  const cpuLoftq = {
     ...validConfig,
-    trainingMethod: "full" as const,
+    trainingMethod: "lora" as const,
     loraVariant: "loftq" as const,
   };
-  // Without the Debugging switch the CPU host refuses Full + LoftQ...
-  assert.deepEqual(validateTrainingConfig(cpuFull, "linux", true, true), {
-    ok: false,
-    errorKey: "studio.params.notSupportedCpu",
-  });
+  // LoftQ quantizes through bitsandbytes, so a CPU host refuses it on an adapter method...
+  assert.equal(validateTrainingConfig(cpuLoftq, "linux", true, true).ok, false);
   // ...and a simulated run, whose fake trainer never loads them, accepts it.
-  assert.deepEqual(validateTrainingConfig(cpuFull, "linux", true, true, true), {
+  assert.deepEqual(validateTrainingConfig(cpuLoftq, "linux", true, true, true), {
     ok: true,
     errorKey: null,
   });
+  // Full finetuning has no adapter, so LoftQ does not apply and the CPU host accepts the method.
+  assert.deepEqual(
+    validateTrainingConfig(
+      { ...validConfig, trainingMethod: "full" as const, loraVariant: "loftq" as const },
+      "linux",
+      true,
+      true,
+    ),
+    { ok: true, errorKey: null },
+  );
   assert.deepEqual(
     validateTrainingConfig(
       { ...validConfig, trainingMethod: "rl" },

@@ -3208,7 +3208,7 @@ export const en = {
         modelSupport: {
           label: "Llama.cpp architecture",
           description: "Choose the llama.cpp architecture for GGUF models.",
-          hint: "Normal uses the bundled llama.cpp. Choosing another architecture installs its runtime and uses it for the next model load. X- LLama.zig is coming soon.",
+          hint: "Normal uses the bundled llama.cpp. Choosing another architecture installs its runtime and uses it for the next model load. LLama.X- builds from source with Rust and Zig, and runs GGUF and QUF models.",
           customBuildHint:
             "Selected {profile}. Install that build before loading a model.",
           status: {
@@ -3263,7 +3263,7 @@ export const en = {
             bee: "Bee (BeeLlama.cpp)",
             neurall: "Neuralls llama.cpp (neurall/llama.cpp)",
             ik: "IK (ik_llama.cpp)",
-            x: "X- LLama.zig (coming soon)",
+            x: "LLama.X- (llz)",
           },
         },
         autoWith: "Automatic ({backend})",
@@ -4401,7 +4401,7 @@ export const en = {
       vram: "VRAM",
       noGpu: "No GPU detected",
       cpuWorkspace:
-        "CPU workspace: Chat, CoRA/QLoRA training, Export and Merge run here. Images and Video need a GPU.",
+        "CPU workspace: Chat, LoRA, full finetuning, CPT, CoRA/QLoRA training, Export and Merge run here. RL, Images and Video need a GPU.",
       hfToken: "HF token",
       saved: "Saved",
       notSet: "Not set",

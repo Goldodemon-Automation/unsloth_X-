@@ -1,0 +1,141 @@
+# Architecture
+
+## Data flow
+
+```
+               ┌──────────────── Rust host (crates/llz) ────────────────┐
+GGUF file ────►│ gguf.rs      container: metadata KV + tensor directory │
+               │ tensor.rs    weights kept in their quantized blocks    │
+               │ tokenizer.rs SentencePiece + byte-level BPE            │
+               │ model.rs     LLaMA graph, KV cache, sampler            │
+               │ backend/     device discovery + kernel dispatch        │
+               └───────────────┬───────────────────────┬───────────────┘
+                               │ C ABI                 │ OpenCL
+                     ┌─────────▼─────────┐   ┌─────────▼──────────┐
+                     │ Zig kernels       │   │ Intel iGPU kernels │
+                     │ (llz_kernels.lib) │   │ built at runtime   │
+                     └───────────────────┘   └────────────────────┘
+
+goose/plan.goose ──► plan.json ──► llz run --plan (threads, fusion, schedule)
+```
+
+## Why this split
+
+**Zig for kernels.** The hot path is a quantized GEMV: read 18-byte Q4_0 blocks,
+unpack nibbles, dot against Q8_0-quantized activations, accumulate in i32 lanes,
+scale by the per-block f16 deltas once per row. Zig expresses that with
+`@Vector`, `@mulAdd` and pointer casts without intrinsics or codegen flags, and
+exports a plain C ABI. The library is built for the x86-64-v3 baseline (AVX2,
+FMA, F16C, BMI2): universal on Intel Core since Haswell, and still 256-bit SIMD.
+
+**Rust for the host.** Container parsing, the tokenizer and the graph are
+pointer-chasing and lifetime-heavy; Rust gives that safety with no runtime cost
+and, with `std` only, a zero-dependency build. The thread pool is hand-written
+because spawning threads per layer would cost more than the layers do.
+
+**Goose for the plan.** Goose has no heap, no allocator and no GC, which suits a
+compiler-ish pass: read the container, decide a schedule, write JSON, exit. It
+parses GGUF metadata and the tensor directory with `binary::read_*` on slices
+borrowed from one buffer and emits JSON with `json::format_*`, so the plan
+compiler shares no code with the Rust reader. It runs under the Goose JIT
+(`goose run`, TinyCC in-process, no build step) and can be AOT-built with
+`goose build`.
+
+**C only at the seam.** `c/llz_kernels.h` is the contract the Zig exports and the
+Rust bindings both have to honour, and `c/abi_check.c` is compiled against the
+real static library to catch drift. That is 3.4% of the source, against a 12%
+cap enforced by `tools/cpp_budget.py` in `build.sh`.
+
+## The kernel ABI
+
+Everything crosses as plain integers, floats and pointers:
+
+```c
+void llz_gemv_q4_0(const uint8_t *w, const uint8_t *xq8, float *y, size_t n_out, size_t k);
+void llz_rmsnorm(const float *x, const float *w, float *out, size_t n, float eps);
+void llz_rope_apply(float *q, float *k, size_t n_head, size_t n_kv, size_t head_dim,
+                    const float *cos_tab, const float *sin_tab, uint32_t neox);
+```
+
+RoPE takes precomputed cos/sin tables. That keeps libm out of the kernel (the
+static library does not link a C runtime at all) and removes a `sin`/`cos` pair
+per head per token. The tables are built once per context in Rust.
+
+The rotation itself comes in two conventions and a file gets the one its
+architecture uses. `llama`-family weights are stored pre-permuted for adjacent
+pairs `(2i, 2i+1)`; the `qwen` files keep Hugging Face order and need the
+half-split `(i, i + head_dim/2)` rotation. Getting this wrong is not subtle:
+Qwen3-1.7B scores perplexity 20.62 with the half-split tables and 247.54 with
+adjacent pairs on the same 111 tokens.
+
+## K-quants
+
+`kernels/src/kquant.zig` runs llama.cpp's Q2_K to Q6_K in place. They store 256
+weights per super-block, with a small integer scale for each group of 16 or 32.
+The kernel rescales the eight Q8_0 activation blocks under a super-block to one
+common scale, so the weight scales multiply in integers and each row needs one
+float update per 256 weights. That rescaling rounds the activations a second
+time, so results differ slightly from a float evaluation of the same weights.
+
+## Tokenizer
+
+A `gpt2`-type file is split into words by the pattern its `tokenizer.ggml.pre`
+names, each word's bytes are written in the GPT-2 alphabet, and adjacent pairs
+are merged in `tokenizer.ggml.merges` rank order. The split patterns are
+hand-written matchers over the Unicode tables in `unicode.rs`, because the host
+has no regex crate. `llama`-type files use the SentencePiece path.
+
+## Decode path per token
+
+For each entry in the model's plan -- one entry per block application, which is
+one entry per stored block for a plain model and a repeated middle group for a
+looped one:
+
+1. `rmsnorm(x, attn_norm)` → `xn`
+2. `q = Wq·xn`, `k = Wk·xn`, `v = Wv·xn` (one shared Q8_0 quantization of `xn`
+   when the plan sets `fused_qkv`); `qwen3` follows this with a per-head RMSNorm
+   over `head_dim`, using `attn_q_norm` and `attn_k_norm`
+3. RoPE on `q`, `k` with the position's cos/sin slice, in the file's convention
+4. append `k`, `v` to this application's cache at `pos` (one cache per
+   application, so a repeated block sees its own history each round)
+5. per query head: `attn_head` (scores, softmax, weighted V) with GQA mapping
+   `kv = h * n_kv / n_head`
+6. `x += Wo·attn`
+7. `rmsnorm(x, ffn_norm)`, `gate = Wg·xn`, `up = Wu·xn`, `h = silu(gate)*up`,
+   `x += Wd·h`
+
+Then the final norm and the output projection (tied to `token_embd.weight` when
+`output.weight` is absent, as in TinyLlama).
+
+## Threading
+
+A persistent pool of `min(cores, requested)` workers sits on a channel; a wide
+GEMV is split into one job per worker, each calling the kernel on its own row
+range, and the caller waits on a barrier. Work below `LLZ_PAR_THRESHOLD`
+(default 512K multiply-adds) stays single-threaded because waking the pool costs
+more than the arithmetic. `LLZ_PAR_THRESHOLD` is overridable for tuning.
+
+Measured behaviour: the pool helps on cache-resident matrices
+(22x over scalar at 36 MiB) but a 138 MiB Q8_0 model pass is DRAM-bound, so the
+end-to-end gain over one thread is ~10-15%.
+
+## The plan format
+
+`goose/plan.goose` writes, and `llz --plan` reads:
+
+```json
+{
+  "generator": "goose",
+  "arch": "llama", "kernel": "q4_0_q8_0",
+  "layers": 30, "heads": 9, "heads_kv": 3, "embd": 576, "ffn": 1536,
+  "threads": 6, "device": "cpu",
+  "fused_qkv": true, "fused_swiglu": true, "prefetch": true,
+  "tensor_mix": {"q4_0": 0, "q8_0": 211, "f16": 0, "f32": 61, "other": 0},
+  "ops_per_layer": 16,
+  "schedule": ["rmsnorm_attn", "gemv_q", "gemv_k", "gemv_v", "rope", ...]
+}
+```
+
+`threads`, `fused_qkv` and `fused_swiglu` change what the runtime does;
+`kernel`, `schedule` and `tensor_mix` are the compiler's decisions and are
+reported by `llz run`. `prefetch` is recorded but not yet acted on.

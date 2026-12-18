@@ -381,6 +381,15 @@ def run_policy_alignment(event_queue, stop_queue, config: Mapping[str, Any]) -> 
     """Run a DPO or GRPO pass and save the adapter to the run's output dir."""
     start = time.time()
     try:
+        from core.training.trainer import cpu_training_host
+
+        if cpu_training_host():
+            # Refused by name: this loader is Unsloth's GPU-only FastLanguageModel, and a CPU run
+            # would otherwise fail somewhere inside it with an error that does not say why.
+            raise RuntimeError(
+                "Policy Alignment (DPO/GRPO) needs an accelerator on this machine: it loads through "
+                "Unsloth's GPU loader. Select LoRA, full finetuning or CPT to train on the CPU."
+            )
         import torch
         from unsloth import FastLanguageModel
         from trl import DPOConfig, DPOTrainer, GRPOConfig, GRPOTrainer

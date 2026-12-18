@@ -291,6 +291,18 @@ def cpu_fp32_weights_fit(
     return fp32_bytes + CPU_FP32_LOAD_HEADROOM_BYTES <= available_bytes
 
 
+def cpu_full_finetune_fits(fp32_bytes: Optional[int], available_bytes: Optional[int]) -> bool:
+    """Whether a full finetune fits in fp32 on this CPU: weights, gradients and both AdamW moments.
+
+    Four fp32 copies of every trainable weight are live at once (weights, grad, exp_avg, exp_avg_sq),
+    so this is four times the weight bytes plus the same headroom the LoRA rule keeps. Unknown sizes
+    count as fitting, matching cpu_fp32_weights_fit.
+    """
+    if not fp32_bytes or not available_bytes:
+        return True
+    return 4 * fp32_bytes + CPU_FP32_LOAD_HEADROOM_BYTES <= available_bytes
+
+
 def _build_training_worker_config(values: dict[str, Any]) -> dict[str, Any]:
     """Build the normalized worker config shared by Unsloth and the CLI adapter."""
     device_backend = get_device().value
