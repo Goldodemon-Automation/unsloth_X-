@@ -82,6 +82,7 @@ def cpu_training_host() -> bool:
     except Exception:
         return False
 
+
 import inspect
 import json
 import threading
@@ -568,6 +569,38 @@ def _load_adapter_aware_tokenizer(lookup_name, hf_token, **kwargs):
         return AutoTokenizer.from_pretrained(base, token = hf_token, **kwargs)
 
 
+def _count_checkpoint_parameters(
+    model_name: str,
+    *,
+    hf_token: Optional[str],
+    trust_remote_code: bool,
+    revision: Optional[str],
+    local_files_only: bool,
+) -> Optional[int]:
+    """Exact parameter count of a checkpoint, built on the meta device so no weights are allocated.
+
+    Used only where the size estimate cannot say what fp32 costs. None when the config or the
+    architecture cannot be read, which keeps the caller's unknown-size path.
+    """
+    try:
+        import torch
+        from transformers import AutoConfig, AutoModelForCausalLM
+
+        config = AutoConfig.from_pretrained(
+            model_name,
+            token = hf_token,
+            trust_remote_code = trust_remote_code,
+            revision = revision,
+            local_files_only = local_files_only,
+        )
+        with torch.device("meta"):
+            model = AutoModelForCausalLM.from_config(config, trust_remote_code = trust_remote_code)
+        return int(sum(p.numel() for p in model.parameters()))
+    except Exception as error:  # noqa: BLE001 - an unreadable config keeps the unknown-size path
+        logger.debug("Parameter count skipped for %s: %s", model_name, error)
+        return None
+
+
 class UnslothTrainer:
     def __new__(cls, *args, **kwargs):
         if cls is UnslothTrainer and should_use_mlx_training_backend():
@@ -599,7 +632,7 @@ class UnslothTrainer:
         # The tuned CPU load shape, or None on every other path. Kept so the training-argument
         # build can apply the parts that are decided here and consumed much later.
         self._cpu_plan = None
-        # Named recipe from the request ("cora" or "qlora"); a CPU host runs no other preset.
+        # Named recipe from the request ("cora" or "qlora"). Recorded only: no load branches on it.
         self.training_preset = None
         self._use_gradient_checkpointing = "unsloth"
         self._offload_layers = 0
@@ -1309,8 +1342,10 @@ class UnslothTrainer:
     ) -> bool:
         """Load a text model for CPU training with stock transformers.
 
-        CoRA and QLoRA are both LoRA recipes, so the base is loaded in fp32 and the adapter is
-        attached by prepare_model_for_training. Unsloth's loaders and patches are not used: they
+        LoRA, QLoRA, CoRA and CPT attach a PEFT adapter to the base, at the request's own rank. A
+        full finetune keeps every weight trainable in fp32 and refuses the load when it cannot fit
+        (weights, gradients and AdamW moments), because a bf16 base would cut its precision.
+        Unsloth's loaders and patches are not used: they
         require an accelerator, which is the one thing this host does not have. fp32 rather than
         bf16 because most CPUs emulate bfloat16 in software, and the run has no autocast to hide
         that cost -- except when the fp32 weights do not fit in the RAM left on the host: a 1.7B
@@ -1324,12 +1359,6 @@ class UnslothTrainer:
                 "CPU training supports text models only. Choose a text model and dataset for a "
                 "CoRA run, or run vision/audio training on a GPU."
             )
-        if full_finetuning:
-            raise RuntimeError(
-                "CPU training supports the CoRA LoRA recipe only; a full finetune needs an "
-                "accelerator. Select CoRA as the training method."
-            )
-
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
@@ -1349,14 +1378,30 @@ class UnslothTrainer:
                 lookup_name, hf_token = hf_token
             )
             # weight_bytes is the size the files already have on disk, which may be fp32: only the
-            # param-count estimates describe a 2-byte-per-parameter model.
+            # param-count estimates describe a 2-byte-per-parameter model. Without one, count the
+            # parameters on the meta device, so the RAM checks never run blind.
             fp32_bytes = (
                 int(fp16_bytes) * 2
                 if fp16_bytes and size_source != "weight_bytes"
                 else None
             )
+            if fp32_bytes is None:
+                params = _count_checkpoint_parameters(
+                    lookup_name,
+                    hf_token = hf_token,
+                    trust_remote_code = trust_remote_code,
+                    revision = revision,
+                    local_files_only = local_files_only,
+                )
+                fp32_bytes = 4 * params if params else None
             available = int(psutil.virtual_memory().available)
-            if fp32_bytes and not cpu_fp32_weights_fit(fp32_bytes, available):
+            # A full finetune trains the base itself, so its weights stay fp32: bf16 weights would make
+            # the gradients and AdamW moments bf16 too, a silent precision cut. It must fit instead.
+            if (
+                not full_finetuning
+                and fp32_bytes
+                and not cpu_fp32_weights_fit(fp32_bytes, available)
+            ):
                 dtype = torch.bfloat16
                 dtype_note = "fp32 weights do not fit in RAM, so the base is bf16"
                 logger.warning(
@@ -1368,6 +1413,18 @@ class UnslothTrainer:
                 )
         except Exception as error:  # noqa: BLE001 - a missing estimate keeps the fp32 path
             logger.debug("CPU weight-size estimate skipped, using fp32: %s", error)
+
+        if full_finetuning and fp32_bytes and available is not None:
+            from core.training.training import cpu_full_finetune_fits
+
+            if not cpu_full_finetune_fits(fp32_bytes, available):
+                raise RuntimeError(
+                    f"A full finetune of {lookup_name} needs about "
+                    f"{4 * fp32_bytes / 1024**3:.1f} GB of fp32 memory for weights, gradients "
+                    f"and AdamW moments, but only {available / 1024**3:.1f} GB of RAM is free. "
+                    "Choose LoRA, CPT or a smaller model. A full finetune is not dropped to bf16 "
+                    "to make it fit, because the trained weights would lose that precision."
+                )
 
         # cpu_tuning is the single place that decides the CPU load shape (threads, attention,
         # dataloader workers, checkpointing, dtype); it defers to cpu_fp32_weights_fit for the
@@ -1426,7 +1483,13 @@ class UnslothTrainer:
             # The plan's dtype is what the load uses; it equals the estimate block's decision
             # while both defer to cpu_fp32_weights_fit.
             self._cpu_plan = plan
-            dtype = torch.bfloat16 if plan.dtype == "bfloat16" else torch.float32
+            # The planner's bf16 is a frozen-base rule (hardware bf16 or a squeezed RAM budget). A full
+            # finetune trains the base, so it stays fp32 whatever the plan says.
+            dtype = (
+                torch.bfloat16
+                if plan.dtype == "bfloat16" and not full_finetuning
+                else torch.float32
+            )
             logger.info(
                 "CPU training tuning: threads=%s, interop threads=%s, attention=%s, "
                 "dataloader workers=%s, gradient checkpointing=%s, dtype=%s. %s",
@@ -1440,7 +1503,7 @@ class UnslothTrainer:
             )
 
         logger.info(
-            "Loading %s on the CPU for CoRA training (dtype=%s%s, max_seq_length=%s)",
+            "Loading %s on the CPU for training (dtype=%s%s, max_seq_length=%s)",
             lookup_name,
             dtype,
             f", {dtype_note}" if dtype_note else "",
@@ -1708,13 +1771,9 @@ class UnslothTrainer:
                         return False
 
             if cpu_training_host():
-                preset = (getattr(self, "training_preset", None) or "").strip().lower()
-                if preset not in ("cora", "qlora"):
-                    raise RuntimeError(
-                        "This machine has no GPU, so only CoRA and QLoRA can train here. Select "
-                        "one of those methods; plain LoRA, full finetuning, CPT and RL need an "
-                        "accelerator and would crash here."
-                    )
+                # LoRA, QLoRA, CoRA, full finetuning and CPT all load through stock transformers
+                # at the rank and precision the request asked for. RL never reaches this branch:
+                # the worker sends Policy Alignment to rl_trainer before any SFT load.
                 return self._load_cpu_model(
                     model_name,
                     lookup_name = lookup_name,

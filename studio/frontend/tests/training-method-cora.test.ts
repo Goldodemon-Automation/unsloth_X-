@@ -117,15 +117,17 @@ test("CoRA records as LoRA/QLoRA and labels itself", () => {
   assert.equal(getTrainingMethodLabel("cora"), "CoRA");
 });
 
-test("CoRA and QLoRA are the only methods a CPU host offers", () => {
+test("a CPU host offers every method except RL", () => {
   assert.equal(isTrainingMethodSupportedOnDevice("cora", "cuda"), true);
   assert.equal(isTrainingMethodSupportedOnDevice("cora", "cpu"), true);
   assert.equal(isTrainingMethodSupportedOnDevice("cora", "mac"), false);
-  // Both are LoRA adapters. The rest need Unsloth's GPU loaders and would crash on CPU.
+  // LoRA, full finetuning and CPT load through stock transformers + PEFT on CPU. RL still needs
+  // Unsloth's GPU-only FastLanguageModel, so it stays refused.
   assert.equal(isTrainingMethodSupportedOnDevice("qlora", "cpu"), true);
-  assert.equal(isTrainingMethodSupportedOnDevice("lora", "cpu"), false);
-  assert.equal(isTrainingMethodSupportedOnDevice("full", "cpu"), false);
-  assert.equal(isTrainingMethodSupportedOnDevice("cpt", "cpu"), false);
+  assert.equal(isTrainingMethodSupportedOnDevice("lora", "cpu"), true);
+  assert.equal(isTrainingMethodSupportedOnDevice("full", "cpu"), true);
+  assert.equal(isTrainingMethodSupportedOnDevice("cpt", "cpu"), true);
+  assert.equal(isTrainingMethodSupportedOnDevice("rl", "cpu"), false);
   assert.equal(isTrainingMethodSupportedOnDevice("qlora", "cuda"), true);
 });
 
@@ -133,7 +135,7 @@ test("a measured CPU backend decides, whatever the OS is called", () => {
   // deviceType is the OS ("windows", "linux"), so the compute backend is the third argument.
   assert.equal(isTrainingMethodSupportedOnDevice("cora", "windows", true), true);
   assert.equal(isTrainingMethodSupportedOnDevice("qlora", "windows", true), true);
-  assert.equal(isTrainingMethodSupportedOnDevice("lora", "windows", true), false);
+  assert.equal(isTrainingMethodSupportedOnDevice("lora", "windows", true), true);
   assert.equal(isTrainingMethodSupportedOnDevice("qlora", "windows", false), true);
   assert.equal(
     isTrainingLoraVariantSupportedOnDevice("loftq", "cora", "linux", true),
@@ -146,9 +148,9 @@ test("a measured CPU backend decides, whatever the OS is called", () => {
 });
 
 test("a simulated run offers every method and LoRA variant", () => {
-  assert.equal(isTrainingMethodSupportedOnDevice("full", "windows", true), false);
+  assert.equal(isTrainingMethodSupportedOnDevice("rl", "windows", true), false);
   assert.equal(
-    isTrainingMethodSupportedOnDevice("full", "windows", true, true),
+    isTrainingMethodSupportedOnDevice("rl", "windows", true, true),
     true,
   );
   assert.equal(isTrainingMethodSupportedOnDevice("cpt", "mac", false), false);

@@ -409,13 +409,21 @@ def test_install_of_an_unknown_id_is_a_404_and_starts_nothing():
     assert arch.get_job()["state"] == "idle"
 
 
-def test_install_of_a_known_but_unbuildable_id_still_answers_200_with_started_false():
+def test_install_of_a_known_but_unbuildable_id_still_answers_200_with_started_false(monkeypatch):
     """Behaviour pinned: a known id that cannot be built here keeps the 200 + reason contract.
 
-    ``x`` (LLama.zig) is in the manifest but has no build source, so the id check must let it
-    through and ``start_install`` must answer honestly. Narrowing the route's check to
-    "installable here" would turn a capability answer (the row the picker shows) into an error.
+    ``x`` is in the manifest, so the id check must let it through and ``start_install`` must
+    answer honestly. LLama.X- is buildable now, so this test makes ``x`` unbuildable: a profile
+    with no build source. Narrowing the route's check to "installable here" would turn a
+    capability answer (the row the picker shows) into an error.
     """
+    import dataclasses
+
+    monkeypatch.setitem(
+        arch._BY_ID,
+        "x",
+        dataclasses.replace(arch._BY_ID["x"], kind = "not_ready", repo = None, source_commit = None),
+    )
     response = _client(OWNER).post(INSTALL, json = {"architecture": "x"})
     body = response.json()
 

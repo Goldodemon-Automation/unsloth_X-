@@ -793,10 +793,10 @@ test("a simulated run is ready even where the host would refuse the method", () 
   });
   const config = {
     ...useTrainingConfigStore.getState(),
-    trainingMethod: "full" as const,
+    trainingMethod: "rl" as const,
   };
 
-  // Full fine-tuning needs a GPU, so a CPU-only host cannot start it for real.
+  // RL needs a GPU loader, so a CPU-only host cannot start it for real. (Full finetuning runs on CPU.)
   const blocked = deriveTrainingReadiness(config, "windows", true, true);
   assert.equal(blocked.configValidation.ok, false);
   assert.equal(blocked.isReady, false);

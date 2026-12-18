@@ -101,6 +101,10 @@ class ArchitectureProfile:
     # A pinned commit makes a source fallback reproducible. The Dory PR is not
     # merged, so its branch head is the only source that actually contains it.
     source_commit: Optional[str] = None
+    # How a source fallback is compiled ("cmake" for the llama.cpp forks, "cargo" for
+    # LLama.X-) and the executable that build leaves behind.
+    build: str = "cmake"
+    binary: str = "llama-server"
 
 
 ARCHITECTURES: tuple[ArchitectureProfile, ...] = (
@@ -139,9 +143,13 @@ ARCHITECTURES: tuple[ArchitectureProfile, ...] = (
     ),
     ArchitectureProfile(
         id = "x",
-        label = "X- LLama.zig (coming soon)",
-        kind = "not_ready",
-        description = "X- LLama.zig has no published build yet.",
+        label = "LLama.X- (llz)",
+        repo = "AtomLOC/LLama.X-",
+        description = "LLama.X-, the llz CPU runtime: GGUF and QUF models, built from source with cargo.",
+        # The llz-serve branch commit that adds `llz serve`; pinned so the build is reproducible.
+        source_commit = "44437e63492f7507011fe948e5bc71cb76cf883f",
+        build = "cargo",
+        binary = "llz",
     ),
 )
 
@@ -210,13 +218,21 @@ def _host() -> tuple[str, str]:
     return system, machine
 
 
-def _source_build_tools() -> tuple[bool, Optional[str]]:
+def _source_build_tools(profile: Optional[ArchitectureProfile] = None) -> tuple[bool, Optional[str]]:
     """Whether this host can compile a pinned source tree.
 
     Windows can let CMake locate Visual Studio, so requiring cl.exe on PATH
     would disable a build that works. Unix needs a real C/C++ compiler beside
     CMake, because configure would otherwise fail only after the download.
+    LLama.X- builds with cargo, and its build script runs zig for the kernels,
+    so both must be present (LLZ_ZIG overrides the zig path, as in build.rs).
     """
+    if profile is not None and profile.build == "cargo":
+        if shutil.which("cargo") is None:
+            return False, "cargo (Rust)"
+        if not (os.environ.get("LLZ_ZIG") or shutil.which("zig")):
+            return False, "zig 0.14 or newer"
+        return True, None
     if shutil.which("cmake") is None:
         return False, "cmake"
     if sys.platform != "win32" and not any(
@@ -489,6 +505,11 @@ def _safe_marker_binary(architecture: str, marker: dict) -> Optional[Path]:
         return None
 
 
+def installed_binary(architecture: str) -> Optional[Path]:
+    """The executable a verified install of *architecture* runs, or None."""
+    return _installed(architecture)[1]
+
+
 def _installed(architecture: str) -> tuple[Optional[dict], Optional[Path]]:
     marker = _read_marker(architecture)
     if marker is None:
@@ -577,7 +598,7 @@ def _profile_payload(
     marker, binary = _installed(profile.id)
     installed = binary is not None
     source_ready, _source_missing = (
-        _source_build_tools() if profile.source_commit else (False, None)
+        _source_build_tools(profile) if profile.source_commit else (False, None)
     )
     source_available = bool(profile.source_commit) and source_ready
     reason: Optional[str] = None
@@ -1118,8 +1139,8 @@ def _extract_archive(archive: Path, destination: Path) -> None:
     raise InstallError("The build archive is neither a zip nor a tar archive.")
 
 
-def _find_binary(root: Path) -> Optional[Path]:
-    binary_name = "llama-server.exe" if sys.platform == "win32" else "llama-server"
+def _find_binary(root: Path, name: str = "llama-server") -> Optional[Path]:
+    binary_name = f"{name}.exe" if sys.platform == "win32" else name
     candidates = [path for path in root.rglob(binary_name) if path.is_file()]
     if not candidates:
         return None
@@ -1216,8 +1237,18 @@ def _install_from_asset(
         shutil.rmtree(staging, ignore_errors = True)
 
 
-def _source_root(extracted: Path) -> Path:
-    """The directory holding the root CMakeLists.txt in an archive."""
+def _source_root(extracted: Path, build: str = "cmake") -> Path:
+    """The directory holding the build manifest in an archive: the root CMakeLists.txt, or for
+    cargo the directory above crates/llz/Cargo.toml."""
+    if build == "cargo":
+        candidates = [
+            path.parents[2]
+            for path in extracted.rglob("Cargo.toml")
+            if path.parent.name == "llz" and path.parent.parent.name == "crates"
+        ]
+        if not candidates:
+            raise InstallError("The LLama.X- source archive has no crates/llz/Cargo.toml.")
+        return min(candidates, key = lambda path: len(path.relative_to(extracted).parts))
     candidates = [
         path.parent
         for path in extracted.rglob("CMakeLists.txt")
@@ -1304,6 +1335,36 @@ def _build_log_path(architecture: str, step: str) -> Path:
     return directory / f"{architecture}-{step}.log"
 
 
+def _display_name(profile: ArchitectureProfile) -> str:
+    """The short name messages use: "Dory" for "Dory (brianchmielNV/llama.cpp)"."""
+    return profile.label.split(" (")[0]
+
+
+def _run_cargo_build(
+    source_root: Path,
+    *,
+    architecture: str,
+    progress: Callable[[float], None],
+) -> None:
+    profile = _profile(architecture)
+    name = _display_name(profile) if profile is not None else architecture
+    cargo = shutil.which("cargo")
+    if cargo is None:
+        raise InstallError(
+            f"{name} needs Rust (cargo) to build from source. Install Rust and retry from Settings."
+        )
+    _set_job(message = f"Compiling {name}; this can take a few minutes...")
+    progress(0.78)
+    _run_logged_command(
+        [cargo, "build", "--release", "--locked"],
+        cwd = source_root / "crates" / "llz",
+        log_path = _build_log_path(architecture, "build"),
+        timeout = _SOURCE_BUILD_TIMEOUT_SECONDS,
+        failure = f"{name} cargo build failed",
+    )
+    progress(0.95)
+
+
 def _run_source_build(
     source_root: Path,
     build_dir: Path,
@@ -1311,6 +1372,10 @@ def _run_source_build(
     architecture: str,
     progress: Callable[[float], None],
 ) -> None:
+    profile = _profile(architecture)
+    if profile is not None and profile.build == "cargo":
+        _run_cargo_build(source_root, architecture = architecture, progress = progress)
+        return
     cmake = shutil.which("cmake")
     if cmake is None:
         raise InstallError(
@@ -1372,10 +1437,10 @@ def _install_from_source(
 ) -> dict:
     if not profile.source_commit or not profile.repo:
         raise InstallError("This architecture has no pinned source build.")
-    source_ready, missing = _source_build_tools()
+    source_ready, missing = _source_build_tools(profile)
     if not source_ready:
         raise InstallError(
-            f"Dory needs {missing or 'build tools'} to build from source. "
+            f"{_display_name(profile)} needs {missing or 'build tools'} to build from source. "
             "Install it and retry from Settings."
         )
     staging = _install_root() / f".staging-{profile.id}-{uuid4().hex}"
@@ -1393,26 +1458,33 @@ def _install_from_source(
         )
         progress(0.72)
         _extract_archive(archive, extracted)
-        source_root = _source_root(extracted)
+        source_root = _source_root(extracted, profile.build)
         _run_source_build(
             source_root,
             source_root / "build",
             architecture = profile.id,
             progress = progress,
         )
-        binary = _find_binary(source_root)
+        binary = _find_binary(source_root, profile.binary)
         if binary is None:
+            build_tool = "CMake" if profile.build == "cmake" else "cargo"
             raise InstallError(
-                "Dory built but did not produce llama-server. The CMake build log is at "
-                f"{_build_log_path(profile.id, 'build')}."
+                f"{_display_name(profile)} built but did not produce {profile.binary}. The "
+                f"{build_tool} build log is at {_build_log_path(profile.id, 'build')}."
             )
-        # Install the runtime beside its shared libraries, not the fetched source
-        # tree and CMake objects. Static builds need only the binary, but copying
-        # its output directory also keeps macOS Metal or Windows DLL outputs whole.
         package = staging / "package"
-        shutil.copytree(binary.parent, package / "bin", dirs_exist_ok = True)
+        if profile.build == "cargo":
+            # A cargo target directory holds the whole build cache. The llz kernels are
+            # linked in statically, so the executable alone is the runtime.
+            (package / "bin").mkdir(parents = True, exist_ok = True)
+            shutil.copy2(binary, package / "bin" / binary.name)
+        else:
+            # Install the runtime beside its shared libraries, not the fetched source
+            # tree and CMake objects. Static builds need only the binary, but copying
+            # its output directory also keeps macOS Metal or Windows DLL outputs whole.
+            shutil.copytree(binary.parent, package / "bin", dirs_exist_ok = True)
         package_binary = package / "bin" / binary.name
-        _set_job(message = "Installing the compiled Dory runtime...")
+        _set_job(message = f"Installing the compiled {_display_name(profile)} runtime...")
         return _promote_install(
             profile,
             package,
@@ -1458,10 +1530,10 @@ def _run_install(profile: ArchitectureProfile, activate: bool) -> None:
             )
             marker = _install_from_asset(profile, release or {}, asset, progress = progress)
         elif profile.source_commit:
-            source_ready, missing = _source_build_tools()
+            source_ready, missing = _source_build_tools(profile)
             if not source_ready:
                 raise InstallError(
-                    f"Dory needs {missing or 'build tools'} to build from source. "
+                    f"{_display_name(profile)} needs {missing or 'build tools'} to build from source. "
                     "Install it and retry from Settings."
                 )
             _set_job(

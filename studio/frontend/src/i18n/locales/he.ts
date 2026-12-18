@@ -2476,7 +2476,7 @@ export const he = {
             bee: "Bee (BeeLlama.cpp)",
             neurall: "Neuralls llama.cpp (neurall/llama.cpp)",
             ik: "IK (ik_llama.cpp)",
-            x: "X- LLama.zig (coming soon)",
+            x: "LLama.X- (llz)",
           },
         },
         title: "מנוע הסקה GGUF",

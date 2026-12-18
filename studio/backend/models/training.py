@@ -249,8 +249,9 @@ class TrainingStartRequest(BaseModel):
     )
     training_preset: Optional[Literal["cora", "qlora"]] = Field(
         None,
-        description = "Named recipe behind training_type. 'cora' and 'qlora' are the recipes a host "
-        "without an accelerator can run; every other preset is refused there.",
+        description = "Named recipe behind training_type: 'cora' or 'qlora'. A host without an "
+        "accelerator trains LoRA, full finetuning and CPT through the same stock path, at the "
+        "request's own settings.",
     )
     advanced: Optional[AdvancedTrainingConfig] = Field(
         None,

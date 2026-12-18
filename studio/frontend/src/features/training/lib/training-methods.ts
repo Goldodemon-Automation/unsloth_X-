@@ -53,12 +53,13 @@ export function isTrainingMethodSupportedOnDevice(
   if (simulated) {
     return true;
   }
-  // No torch accelerator: CoRA and QLoRA are the two recipes the CPU path runs (both are LoRA
-  // adapters; QLoRA's 4-bit load is dropped there because bitsandbytes has no CPU training
-  // kernel). Full, CPT and RL need Unsloth's GPU loaders and would crash. deviceType stays here
-  // for callers passing the legacy "cpu" value; the real signal is cpuOnly.
+  // No torch accelerator: the CPU path loads through stock transformers and PEFT, so LoRA, QLoRA,
+  // CoRA, full finetuning and CPT all run at the request's own settings (QLoRA's 4-bit load is
+  // dropped because bitsandbytes has no CPU training kernel). RL still loads through Unsloth's
+  // GPU-only FastLanguageModel, so it stays refused here. deviceType stays for callers passing
+  // the legacy "cpu" value; the real signal is cpuOnly.
   if (cpuOnly || deviceType === "cpu") {
-    return trainingMethod === "cora" || trainingMethod === "qlora";
+    return trainingMethod !== "rl";
   }
   if (deviceType === "mac") {
     return (

@@ -125,9 +125,9 @@ def work(monkeypatch):
         counters.bump("tree_scans")
         return real_safe_binary(architecture, marker)
 
-    def source_tools():
+    def source_tools(profile = None):
         counters.bump("tool_probes")
-        return real_source_tools()
+        return real_source_tools(profile)
 
     monkeypatch.setattr(arch, "_fetch_release", fetch)
     monkeypatch.setattr(arch, "_read_marker", read_marker)
@@ -204,7 +204,7 @@ def test_repeated_calls_do_not_resolve_or_rescan(work):
 
     # Baseline for the same payload without the cache, for the report and so a
     # future change that quietly makes one call free by making it empty fails.
-    assert cold["release_lookups"] == 4, "one per prebuilt repo on a cold cache"
+    assert cold["release_lookups"] == 5, "one per prebuilt repo on a cold cache"
     assert cold["marker_reads"] == 6, "one per manifest row"
     assert cold["tool_probes"] >= 1
 
@@ -262,10 +262,10 @@ def test_the_uncached_call_is_the_cost_this_avoids(work):
 
     per_call = {name: count / 3 for name, count in work.snapshot().items()}
     assert per_call == {
-        "release_lookups": 4 / 3,  # memoised after the first call, not free
+        "release_lookups": 5 / 3,  # memoised after the first call, not free
         "marker_reads": 6.0,
         "tree_scans": 2.0,
-        "tool_probes": 1.0,
+        "tool_probes": 2.0,  # Dory and LLama.X- are both source-buildable, probed on every call
     }
 
 
@@ -276,7 +276,7 @@ def test_force_refresh_does_resolve_and_rescan(work):
     forced = update.get_architecture_status(force_refresh = True)
 
     counts = work.snapshot()
-    assert counts["release_lookups"] == 4, "force_refresh must bypass the cache"
+    assert counts["release_lookups"] == 5, "force_refresh must bypass the cache"
     assert counts["marker_reads"] == 6, "and the installed-tree scan with it"
     assert sorted(work.fetched_repos) == sorted(update._architecture_repos())
     assert _by_id(forced)["ik"]["latest_tag"] == "main-b5658"
@@ -381,7 +381,7 @@ def test_a_failed_lookup_is_not_retried_on_every_poll(work, monkeypatch):
     monkeypatch.setattr(arch, "_fetch_release", work.offline)
     update.get_architecture_status()
     attempts = work.snapshot()["release_lookups"]
-    assert attempts == 4
+    assert attempts == 5
 
     work.reset()
     for _ in range(5):
@@ -395,7 +395,7 @@ def test_a_failed_lookup_is_not_retried_on_every_poll(work, monkeypatch):
     # A forced check does retry, which is what the panel's "check now" promises.
     work.reset()
     update.get_architecture_status(force_refresh = True)
-    assert work.snapshot()["release_lookups"] == 4
+    assert work.snapshot()["release_lookups"] == 5
 
 
 def test_a_wedged_github_is_abandoned_not_waited_on(work, monkeypatch):
@@ -415,7 +415,7 @@ def test_a_wedged_github_is_abandoned_not_waited_on(work, monkeypatch):
 
     # Relative check, not a timing bound: the call returned before the fetch did.
     assert finished.is_set() is False
-    assert work.snapshot()["release_lookups"] == 4, "all four were attempted"
+    assert work.snapshot()["release_lookups"] == 5, "all five were attempted"
     assert status["release_lookup_failed"] is True
     # And the installed facts are still there to render.
     assert len(status["profiles"]) == len(arch.ARCHITECTURES)
