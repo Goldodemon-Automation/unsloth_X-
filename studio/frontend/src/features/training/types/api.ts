@@ -5,6 +5,14 @@ import type { ModelInventoryFormat } from "@/features/hub";
 import type { S3Config } from "@/types/training";
 import type { AdvancedTrainingRequest } from "@/features/advanced/types";
 
+/** Wire form of TrainableScope: the backend's TrainableScopeConfig. */
+export interface TrainableScopePayload {
+  layer_start: number | null;
+  layer_end: number | null;
+  min_parameters: number | null;
+  max_parameters: number | null;
+}
+
 export interface TrainingStartRequest {
   model_name: string;
   actual_model_repo_id?: string | null;
@@ -38,6 +46,8 @@ export interface TrainingStartRequest {
   local_eval_datasets: string[];
   /** MoE training scope; LoRA/QLoRA only. */
   moe_expert_scope?: string | null;
+  /** Layers and tensor sizes to train, for every method; null trains the method's default set. */
+  trainable_scope?: TrainableScopePayload | null;
   /** Separate evaluation dataset; null keeps the eval split of the training set. */
   eval_hf_dataset?: string | null;
   eval_dataset_subset?: string | null;

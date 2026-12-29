@@ -221,6 +221,37 @@ class AdvancedTrainingConfig(BaseModel):
     rl: Optional[PolicyAlignmentConfig] = None
 
 
+class TrainableScopeConfig(BaseModel):
+    """Which decoder layers and weight tensors train, for any training method.
+
+    Bounds left null are open. A layer range freezes the embeddings and the output head;
+    a size range counts elements per weight tensor (0.1K = 100, 7B = 7e9).
+    """
+
+    layer_start: Optional[int] = Field(
+        None, ge = 0, le = 100000, description = "First decoder layer to train (0-based, inclusive)"
+    )
+    layer_end: Optional[int] = Field(
+        None, ge = 0, le = 100000, description = "Last decoder layer to train (0-based, inclusive)"
+    )
+    min_parameters: Optional[int] = Field(
+        None, ge = 0, description = "Smallest weight tensor to train, in elements"
+    )
+    max_parameters: Optional[int] = Field(
+        None, ge = 1, description = "Largest weight tensor to train, in elements"
+    )
+
+    @model_validator(mode = "after")
+    def _check_ranges_are_ordered(self) -> "TrainableScopeConfig":
+        if self.layer_start is not None and self.layer_end is not None:
+            if self.layer_end < self.layer_start:
+                raise ValueError("layer_end must be at or after layer_start.")
+        if self.min_parameters is not None and self.max_parameters is not None:
+            if self.max_parameters < self.min_parameters:
+                raise ValueError("max_parameters must be at least min_parameters.")
+        return self
+
+
 class TrainingStartRequest(BaseModel):
     """Request schema for starting training"""
 
@@ -802,6 +833,14 @@ class TrainingStartRequest(BaseModel):
         description = (
             "MoE training scope: experts_only, experts_and_attention, experts_and_router or "
             "router_only. LoRA/QLoRA only."
+        ),
+    )
+    # Which layers and tensors train. None trains what the method trains by default.
+    trainable_scope: Optional[TrainableScopeConfig] = Field(
+        None,
+        description = (
+            "Layers and weight-tensor sizes to train, for every training method. "
+            "Null trains the method's default set."
         ),
     )
     finetune_vision_layers: bool = Field(False, description = "Finetune vision layers")

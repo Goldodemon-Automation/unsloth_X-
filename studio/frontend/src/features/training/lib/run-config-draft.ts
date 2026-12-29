@@ -6,6 +6,7 @@ import {
   type MoeExpertScope,
 } from "@/features/advanced/types";
 import { translate } from "@/i18n";
+import { parseTrainableScope } from "./trainable-scope";
 import type { TrainingConfigState } from "../types/config";
 
 function isMoeExpertScope(value: unknown): value is MoeExpertScope {
@@ -136,6 +137,7 @@ export function runConfigDraftSelections(
     moeExpertScope: isMoeExpertScope(config.moe_expert_scope)
       ? config.moe_expert_scope
       : null,
+    trainableScope: parseTrainableScope(config.trainable_scope),
     datasetStreaming: config.dataset_streaming === true,
     datasetSliceStart:
       typeof config.dataset_slice_start === "number"

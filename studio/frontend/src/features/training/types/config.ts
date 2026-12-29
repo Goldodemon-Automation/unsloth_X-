@@ -74,6 +74,15 @@ export type DrafterStrategy = "auto" | "mtp" | "eagle3";
 export type DrafterDataSource = "dataset" | "regenerate";
 
 /** Decoder layers kept in host RAM during LoRA training: a count (0 = off) or "auto". */
+/** Which decoder layers and weight tensors train. A null bound is open; see lib/trainable-scope.ts. */
+export interface TrainableScope {
+  layerStart: number | null;
+  layerEnd: number | null;
+  /** Element counts per weight tensor (0.1K = 100). */
+  minParameters: number | null;
+  maxParameters: number | null;
+}
+
 export type OffloadLayers = number | "auto";
 export type PrefetchDepth = number | "auto";
 
@@ -195,6 +204,8 @@ export interface TrainingConfigState {
   maxPositionEmbeddings: number | null;
   /** A MoE finetune's module scope; null keeps Studio's default target list. */
   moeExpertScope: MoeExpertScope | null;
+  /** Which layers and tensor sizes train, for every method; null trains the method's default set. */
+  trainableScope: TrainableScope | null;
   /** Reported by the model config, not chosen: whether this model has experts at all. */
   isMoeModel: boolean;
   numExperts: number | null;
@@ -265,6 +276,7 @@ export interface TrainingConfigActions {
   setTrainingMethod: (method: TrainingMethod) => void;
   /** Pick what a MoE finetune trains; null restores Studio's default list. */
   setMoeExpertScope: (scope: MoeExpertScope | null) => void;
+  setTrainableScope: (scope: TrainableScope | null) => void;
   selectHfDataset: (
     dataset: string | null,
     options?: DatasetCacheReferenceOptions,

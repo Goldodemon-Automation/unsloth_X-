@@ -336,6 +336,7 @@ def _build_training_worker_config(values: dict[str, Any]) -> dict[str, Any]:
         "local_datasets": values.get("local_datasets"),
         "local_eval_datasets": values.get("local_eval_datasets"),
         "moe_expert_scope": values.get("moe_expert_scope"),
+        "trainable_scope": values.get("trainable_scope"),
         "eval_hf_dataset": values.get("eval_hf_dataset"),
         "eval_dataset_subset": values.get("eval_dataset_subset"),
         "format_type": values.get("format_type", ""),

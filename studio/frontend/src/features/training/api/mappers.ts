@@ -7,6 +7,7 @@ import {
 } from "../lib/training-methods";
 import type { SystemInfoResponse } from "@/hooks/use-system";
 import { drafterEligible, drafterRequestFrom } from "../lib/drafter-config";
+import { trainableScopePayload } from "../lib/trainable-scope";
 import type { TrainingStartRequest } from "../types/api";
 import { buildAdvancedRequest } from "@/features/advanced/types";
 import { CORA_HYPERPARAMS } from "@/config/training";
@@ -278,6 +279,7 @@ export function buildTrainingStartPayload(
     // Full finetuning already trains every expert, and the backend refuses the pair,
     // so a scope only rides a LoRA/QLoRA run.
     moe_expert_scope: adapterMethod ? (config.moeExpertScope ?? null) : null,
+    trainable_scope: trainableScopePayload(config.trainableScope),
     dataset_streaming:
       hfDataset && !isDecision ? config.datasetStreaming : false,
     dataset_slice_start: parseSliceValue(config.datasetSliceStart),

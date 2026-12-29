@@ -139,6 +139,7 @@ export const initialTrainingConfigState: TrainingConfigState = {
   datasetCheckFailed: false,
   maxPositionEmbeddings: null,
   moeExpertScope: null,
+  trainableScope: null,
   isMoeModel: false,
   numExperts: null,
   numExpertsPerToken: null,
