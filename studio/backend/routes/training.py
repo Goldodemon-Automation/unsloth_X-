@@ -1709,6 +1709,7 @@ _RESUME_CHECKPOINT_STRUCTURE_FIELDS = (
     "lora_dropout",
     "target_modules",
     "moe_expert_scope",
+    "trainable_scope",
     "gradient_checkpointing",
     "use_rslora",
     "use_loftq",
@@ -2768,6 +2769,9 @@ async def start_training(
             "target_modules": moe_scope_patch.get("target_modules")
             or (request.target_modules if request.target_modules else None),
             "moe_expert_scope": request.moe_expert_scope,
+            "trainable_scope": request.trainable_scope.model_dump()
+            if request.trainable_scope
+            else None,
             "gradient_checkpointing": request.gradient_checkpointing.strip()
             if request.gradient_checkpointing and request.gradient_checkpointing.strip()
             else "unsloth",

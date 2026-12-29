@@ -93,6 +93,14 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Callable, Union
 from datasets import Dataset
 from core.training.eval_dataset import evaluation_enabled
+from core.training.trainable_scope import (
+    TRAINABLE_SCOPE_MODEL_FAMILY,
+    TRAINABLE_SCOPE_MODULES_TO_SAVE,
+    TRAINABLE_SCOPE_NEEDS_NAMED_TARGETS,
+    TrainableScope,
+    freeze_outside_scope,
+    lora_target_names,
+)
 from utils.datasets.audio_decode import ensure_audio_decoding
 from utils.datasets.cache_safe import load_dataset_cache_safe as load_dataset
 from utils.hf_dataset_options import hf_dataset_split_instruction_names
@@ -2279,6 +2287,32 @@ class UnslothTrainer:
             self._update_progress(error = f"Could not prepare the CPU LoRA adapter: {error}")
             return False
 
+    def _scoped_lora_targets(self, target_modules, trainable_scope, modules_to_save):
+        """The LoRA targets a layer or size range leaves, as full module names; the caller's list when no range is set."""
+        scope = TrainableScope.from_config(trainable_scope)
+        if scope is None:
+            return target_modules
+        if modules_to_save:
+            raise ValueError(TRAINABLE_SCOPE_MODULES_TO_SAVE)
+        if getattr(self, "diffusion_lm_profile", None) or getattr(self, "_audio_type", None):
+            raise ValueError(TRAINABLE_SCOPE_MODEL_FAMILY)
+        if isinstance(target_modules, str):
+            if target_modules != "all-linear":
+                raise ValueError(TRAINABLE_SCOPE_NEEDS_NAMED_TARGETS)
+            target_modules = ["all-linear"]
+        leaves = target_modules or [
+            "q_proj",
+            "k_proj",
+            "v_proj",
+            "o_proj",
+            "gate_proj",
+            "up_proj",
+            "down_proj",
+        ]
+        names = lora_target_names(self.model, leaves, scope)
+        logger.info(f"Trainable scope keeps {len(names)} LoRA target modules\n")
+        return names
+
     def prepare_model_for_training(
         self,
         use_lora: bool = True,
@@ -2296,6 +2330,7 @@ class UnslothTrainer:
         use_dora: bool = False,
         modules_to_save: list = None,
         random_state: int = 3407,
+        trainable_scope: Optional[dict] = None,
     ) -> bool:
         try:
             if self.model is None:
@@ -2315,6 +2350,14 @@ class UnslothTrainer:
                         f"model was loaded with {self._use_gradient_checkpointing}. A full finetune "
                         f"keeps the loaded mode, so pass it to load_model() instead."
                     )
+                scope = TrainableScope.from_config(trainable_scope) if trainable_scope else None
+                if scope is not None:
+                    trained = freeze_outside_scope(self.model, scope)
+                    logger.info(f"Full finetuning: {trained:,} parameters inside the trainable scope\n")
+                    self._update_progress(
+                        status_message = f"Full finetuning mode - {trained:,} parameters in scope"
+                    )
+                    return True
                 self._update_progress(status_message = "Full finetuning mode - no LoRA adapters")
                 logger.info("Full finetuning mode - training all parameters\n")
                 return True
@@ -2322,6 +2365,10 @@ class UnslothTrainer:
             self._use_gradient_checkpointing = use_gradient_checkpointing
 
             if getattr(self, "_cpu_training", False):
+                if trainable_scope:
+                    target_modules = self._scoped_lora_targets(
+                        target_modules, trainable_scope, modules_to_save
+                    )
                 return self._prepare_cpu_lora(
                     target_modules,
                     lora_r,
@@ -2356,6 +2403,11 @@ class UnslothTrainer:
                     "continuing training without creating a new adapter\n"
                 )
                 return True
+
+            if trainable_scope:
+                target_modules = self._scoped_lora_targets(
+                    target_modules, trainable_scope, modules_to_save
+                )
 
             if use_loftq and _has_quantized_weights(self.model):
                 # Unsloth refuses LoftQ on quantized weights; train as before rather than fail a QLoRA run or its resume.

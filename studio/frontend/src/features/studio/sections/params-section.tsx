@@ -30,6 +30,7 @@ import { useShallow } from "zustand/react/shallow";
 import { DrafterSection } from "./drafter-section";
 import { FieldHint } from "./field-hint";
 import { LoraParamsSection } from "./lora-params-section";
+import { TrainableScopeSection } from "./trainable-scope-section";
 import { TrainingHyperparametersSection } from "./training-hyperparameters-section";
 import { useMlxTrainingConfigPolicy } from "./use-mlx-training-config-policy";
 
@@ -504,6 +505,7 @@ export function ParamsSection({
           )}
         </div>
 
+        {showAdvanced && <TrainableScopeSection />}
         {showAdvanced && <LoraParamsSection />}
         {showAdvanced && (
           <TrainingHyperparametersSection

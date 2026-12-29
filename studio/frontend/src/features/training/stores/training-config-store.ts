@@ -1601,6 +1601,7 @@ export const useTrainingConfigStore = create<TrainingConfigStore>()(
         setEvalDatasetSplit: (evalDatasetSplit) =>
           setUserEdit({ evalDatasetSplit }),
         setMoeExpertScope: (moeExpertScope) => setUserEdit({ moeExpertScope }),
+        setTrainableScope: (trainableScope) => setUserEdit({ trainableScope }),
         setEpochs: (epochs) => setUserEdit({ epochs }),
         setContextLength: (contextLength) => setUserEdit({ contextLength }),
         setVisionImageSize: (visionImageSize) =>

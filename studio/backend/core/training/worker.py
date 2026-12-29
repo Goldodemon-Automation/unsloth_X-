@@ -3124,6 +3124,10 @@ def _run_mlx_training(event_queue, stop_queue, config):
     training_type = config.get("training_type", "LoRA/QLoRA")
     use_lora = training_type == "LoRA/QLoRA"
     # Before the download/load below: unlike the CUDA path, this needs none of the model.
+    if config.get("trainable_scope"):
+        from core.training.trainable_scope import TRAINABLE_SCOPE_MLX
+
+        raise ValueError(TRAINABLE_SCOPE_MLX)
     if use_lora:
         _check_mlx_finetune_targets(config)
     # Normalize seed; explicit None must not reach the seed chain.
@@ -5348,6 +5352,7 @@ def run_training_process(*, event_queue: Any, stop_queue: Any, config: dict) -> 
                 use_lora = True,
                 target_modules = cpt_target_modules,
                 modules_to_save = _wants or None,
+                trainable_scope = config.get("trainable_scope"),
                 lora_r = config.get("lora_r", 128),
                 lora_alpha = config.get("lora_alpha", 32),
                 lora_dropout = config.get("lora_dropout", 0.0),
@@ -5365,6 +5370,7 @@ def run_training_process(*, event_queue: Any, stop_queue: Any, config: dict) -> 
             _check_moe_expert_scope(trainer, config)
             success = trainer.prepare_model_for_training(
                 use_lora = True,
+                trainable_scope = config.get("trainable_scope"),
                 finetune_vision_layers = config.get("finetune_vision_layers", True),
                 finetune_language_layers = config.get("finetune_language_layers", True),
                 finetune_attention_modules = config.get("finetune_attention_modules", True),
@@ -5384,6 +5390,7 @@ def run_training_process(*, event_queue: Any, stop_queue: Any, config: dict) -> 
             success = trainer.prepare_model_for_training(
                 use_lora = False,
                 use_gradient_checkpointing = config.get("gradient_checkpointing", "unsloth"),
+                trainable_scope = config.get("trainable_scope"),
             )
 
         if not success or trainer.should_stop:
