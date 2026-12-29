@@ -9,7 +9,7 @@ this package on a CPU-only host (and in tests) without touching the GPU stack.
 
 Modules
 -------
-qat          Quantization-aware training: INT4 / NVFP4 fake-quantization + STE hooks.
+qat          Quantization-aware training: INT1-INT8 / NF4 / NVFP4 fake-quantization + STE hooks.
 merge        Cross-architecture / cross-scale weight merging, SLERP / TIES / DARE.
 moe          Merge-of-experts router block for MMoE merges.
 rl           DPO / GRPO objective math and configuration validation.

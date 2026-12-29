@@ -3,7 +3,17 @@
 
 /** Advanced Studio: QAT, curriculum, layer-wise LR, dataset blending, auto-eval, RL. */
 
-export const QAT_FORMATS = ["int4", "nf4", "nvfp4"] as const;
+export const QAT_FORMATS = [
+  "int1",
+  "int2",
+  "int3",
+  "int4",
+  "int5",
+  "int6",
+  "int8",
+  "nf4",
+  "nvfp4",
+] as const;
 export type QatFormat = (typeof QAT_FORMATS)[number];
 
 export const LAYER_ZONES = [

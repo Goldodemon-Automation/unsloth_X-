@@ -141,7 +141,9 @@ class QatTrainingConfig(BaseModel):
     """Quantization-aware training simulation, applied inside the forward pass."""
 
     enabled: bool = False
-    format: Literal["int4", "nf4", "nvfp4"] = "int4"
+    format: Literal[
+        "int1", "int2", "int3", "int4", "int5", "int6", "int8", "nf4", "nvfp4"
+    ] = "int4"
     group_size: Literal[16, 32, 64, 128, 256] = 128
     tensor_scale: Optional[float] = Field(None, gt = 0)
     skip: Optional[List[str]] = None
