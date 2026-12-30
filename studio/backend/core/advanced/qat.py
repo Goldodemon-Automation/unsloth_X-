@@ -17,7 +17,13 @@ instead of dequantizing to BF16 for the whole run and quantizing once at the end
 
 Supported grids
 ---------------
-int4   Group-wise symmetric integer grid, q in [-8, 7], one absmax scale per group.
+int1   Sign grid: each weight becomes +/- its group's mean |w|. No zero code.
+int2   Four-level midrise grid, step = the group's mean |w|: levels at +/-0.5 and
+       +/-1.5 steps. The absmax rule below would leave three of the four codes in
+       use and round most weights to zero at 2 bits, so int2 scales by mean |w|.
+int3, int4, int5, int6, int8
+       Symmetric integer midtread grid, q in [-2**(N-1), 2**(N-1) - 1], one absmax
+       scale per group. int4 is the N=4 case: q in [-8, 7].
 nf4    4-bit NormalFloat quantiles (the QLoRA grid), same group-wise scaling.
 nvfp4  NVIDIA FP4: E2M1 values, one FP8 (E4M3) scale per 16-element block, and an
        FP32 per-tensor scale. This mirrors the NVFP4 checkpoint format.
@@ -32,7 +38,9 @@ import math
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Sequence
 
-QAT_FORMATS = ("int4", "nf4", "nvfp4")
+# Bit width of each integer grid. int7 is deliberately not offered.
+INT_BITS = {"int1": 1, "int2": 2, "int3": 3, "int4": 4, "int5": 5, "int6": 6, "int8": 8}
+QAT_FORMATS = (*INT_BITS, "nf4", "nvfp4")
 _GROUP_SIZES = (16, 32, 64, 128, 256)
 
 
@@ -128,6 +136,16 @@ def _padded_groups(values, group_size: int):
     return flat.reshape(-1, group_size), total, remainder
 
 
+def _mean_abs_numpy(groups, group_size: int, remainder: int):
+    """Per-group mean |w| over real elements only; zero padding in the last group is not counted."""
+    import numpy as np
+
+    counts = np.full((groups.shape[0], 1), float(group_size), dtype=np.float32)
+    if remainder:
+        counts[-1, 0] = remainder
+    return np.abs(groups).sum(axis=1, keepdims=True) / counts
+
+
 def _quantize_numpy(values, fmt: str, group_size: int, tensor_scale: float | None = None):
     import numpy as np
 
@@ -136,9 +154,20 @@ def _quantize_numpy(values, fmt: str, group_size: int, tensor_scale: float | Non
     absmax = np.max(np.abs(groups), axis=1, keepdims=True)
     eps = np.finfo(np.float32).tiny
 
-    if fmt == "int4":
-        scale = np.maximum(absmax / 7.0, eps)
-        q = np.clip(np.rint(groups / scale), -8.0, 7.0)
+    if fmt == "int1":
+        # No zero code: the least-squares scale for a sign grid is mean |w|.
+        scale = _mean_abs_numpy(groups, group_size, remainder)
+        deq = np.where(groups >= 0, 1.0, -1.0).astype(np.float32) * scale
+        scale_out = scale[:, 0]
+    elif fmt == "int2":
+        # Midrise: levels at +/-0.5 and +/-1.5 steps, with step = mean |w|.
+        step = np.maximum(_mean_abs_numpy(groups, group_size, remainder), eps)
+        deq = np.clip(np.floor(groups / step) + 0.5, -1.5, 1.5) * step
+        scale_out = step[:, 0]
+    elif fmt in INT_BITS:
+        qmax = 2 ** (INT_BITS[fmt] - 1) - 1
+        scale = np.maximum(absmax / qmax, eps)
+        q = np.clip(np.rint(groups / scale), -qmax - 1, qmax)
         deq = q * scale
         scale_out = scale[:, 0]
     elif fmt == "nf4":
@@ -202,6 +231,18 @@ def fake_quantize(values, config: QatConfig | dict[str, Any] | None = None, *, f
     return _quantize_numpy(values, chosen, cfg.group_size, cfg.tensor_scale)[0]
 
 
+def _mean_abs_torch(groups, group_size: int, remainder: int):
+    """Per-group mean |w| over real elements only; zero padding in the last group is not counted."""
+    import torch
+
+    counts = torch.full(
+        (groups.shape[0], 1), float(group_size), dtype = groups.dtype, device = groups.device
+    )
+    if remainder:
+        counts[-1, 0] = float(remainder)
+    return groups.abs().sum(dim = 1, keepdim = True) / counts
+
+
 def _fake_quantize_torch(tensor, fmt: str, group_size: int, tensor_scale):
     import torch
 
@@ -216,9 +257,16 @@ def _fake_quantize_torch(tensor, fmt: str, group_size: int, tensor_scale):
     absmax = groups.abs().amax(dim=1, keepdim=True)
     eps = torch.finfo(torch.float32).tiny
 
-    if fmt == "int4":
-        scale = (absmax / 7.0).clamp_min(eps)
-        q = torch.clamp(torch.round(groups / scale), -8.0, 7.0)
+    if fmt == "int1":
+        scale = _mean_abs_torch(groups, group_size, remainder)
+        deq = ((groups >= 0).float() * 2.0 - 1.0) * scale
+    elif fmt == "int2":
+        step = _mean_abs_torch(groups, group_size, remainder).clamp_min(eps)
+        deq = torch.clamp(torch.floor(groups / step) + 0.5, -1.5, 1.5) * step
+    elif fmt in INT_BITS:
+        qmax = 2 ** (INT_BITS[fmt] - 1) - 1
+        scale = (absmax / qmax).clamp_min(eps)
+        q = torch.clamp(torch.round(groups / scale), -qmax - 1, qmax)
         deq = q * scale
     elif fmt == "nf4":
         scale = absmax.clamp_min(eps)

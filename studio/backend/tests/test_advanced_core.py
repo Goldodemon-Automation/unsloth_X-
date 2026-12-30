@@ -37,9 +37,64 @@ def test_qat_nvfp4_uses_e2m1_grid_and_validates():
     assert np.abs(quantized).max() > 6.0  # the tensor scale is doing its job
     assert quantized[0, 3] == 0.0
     with pytest.raises(ValueError):
-        qat.validate_qat_config({"format": "int2"})
+        qat.validate_qat_config({"format": "int7"})
     with pytest.raises(ValueError):
         qat.validate_qat_config({"format": "int4", "group_size": 100})
+
+
+QAT_BIT_WIDTHS = {"int1": 1, "int2": 2, "int3": 3, "int4": 4, "int5": 5, "int6": 6, "int8": 8}
+
+
+def test_qat_integer_widths_validate_and_allow_only_2n_codes_per_group():
+    rng = np.random.default_rng(3)
+    weights = rng.normal(0, 0.02, size=(4, 300)).astype(np.float32)  # 1200 % 128 != 0
+    for fmt, bits in QAT_BIT_WIDTHS.items():
+        cfg = qat.validate_qat_config({"format": fmt, "group_size": 128})
+        flat = np.asarray(qat.fake_quantize(weights, cfg)).reshape(-1)
+        assert flat.shape == (weights.size,)
+        for start in range(0, flat.size, 128):
+            assert len(np.unique(flat[start : start + 128])) <= 2**bits, fmt
+
+
+def test_qat_error_falls_as_bit_width_rises():
+    rng = np.random.default_rng(4)
+    weights = rng.normal(0, 1.0, size=(256, 128)).astype(np.float32)
+    errors = [
+        qat.quantization_error(weights, {"format": fmt, "group_size": 128})["mean_rel_error"]
+        for fmt in QAT_BIT_WIDTHS
+    ]
+    assert all(more < fewer for fewer, more in zip(errors, errors[1:])), errors
+
+
+def test_qat_int1_is_sign_times_group_mean_abs_and_ignores_padding():
+    # Group 1 mean |w| = 1.25. Group 2 has two real values, so its mean is 2.0, not 1.0:
+    # the zero padding must not dilute the scale.
+    # Group size 4 is below the API's list, so the config is built directly to keep the arithmetic small.
+    values = np.array([[1.0, -3.0, 0.5, -0.5, 2.0, -2.0]], dtype=np.float32)
+    cfg = qat.QatConfig(format="int1", group_size=4)
+    quantized = np.asarray(qat.fake_quantize(values, cfg))
+    np.testing.assert_allclose(quantized, [[1.25, -1.25, 1.25, -1.25, 2.0, -2.0]])
+    zeros = np.zeros((1, 4), dtype=np.float32)
+    assert not np.any(np.asarray(qat.fake_quantize(zeros, cfg)))
+
+
+def test_qat_int2_is_four_level_midrise_on_mean_abs_step():
+    # mean |w| = 1.0, so the step is 1.0 and the levels are +/-0.5 and +/-1.5.
+    values = np.array([[0.5, -0.5, 1.0, -2.0]], dtype=np.float32)
+    cfg = qat.QatConfig(format="int2", group_size=4)
+    quantized = np.asarray(qat.fake_quantize(values, cfg))
+    np.testing.assert_allclose(quantized, [[0.5, -0.5, 1.5, -1.5]])
+
+
+def test_qat_numpy_and_torch_paths_agree_for_every_format():
+    torch = pytest.importorskip("torch")
+    rng = np.random.default_rng(5)
+    weights = rng.normal(0, 0.05, size=(37, 91)).astype(np.float32)  # 3367 elements: padded
+    for fmt in qat.QAT_FORMATS:
+        cfg = qat.validate_qat_config({"format": fmt, "group_size": 64})
+        from_numpy = np.asarray(qat.fake_quantize(weights, cfg), dtype=np.float32)
+        from_torch = qat.fake_quantize(torch.from_numpy(weights), cfg).numpy()
+        np.testing.assert_allclose(from_torch, from_numpy, rtol=1e-5, atol=1e-7, err_msg=fmt)
 
 
 def test_qat_torch_ste_passes_gradient():

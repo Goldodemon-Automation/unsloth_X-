@@ -216,7 +216,7 @@ export function AdvancedTrainingSection() {
             <div className="flex flex-col gap-4">
               <Row
                 title="Enable QAT simulation"
-                description="Fake-quantizes weights inside the forward graph so the model learns to compensate for INT4 / NVFP4 noise."
+                description="Fake-quantizes weights inside the forward graph so the model learns to compensate for the chosen grid's noise."
                 checked={advanced.qatEnabled}
                 onCheckedChange={(qatEnabled) => setAdvanced({ qatEnabled })}
               />
@@ -224,7 +224,7 @@ export function AdvancedTrainingSection() {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field
                     label="Quantization grid"
-                    hint="INT4 and NVFP4 match the export formats; NF4 matches the QLoRA grid."
+                    hint="INT4 and NVFP4 match the export formats. INT1 and INT2 scale by mean |w|; NF4 matches the QLoRA grid."
                   >
                     <Select
                       value={advanced.qatFormat}
