@@ -166,7 +166,8 @@ function isMethod(value: unknown): value is TrainingMethod {
     value === "lora" ||
     value === "full" ||
     value === "cpt" ||
-    value === "rl"
+    value === "rl" ||
+    value === "sft"
   );
 }
 

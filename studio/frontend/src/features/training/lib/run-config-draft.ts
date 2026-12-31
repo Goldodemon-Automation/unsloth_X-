@@ -108,9 +108,11 @@ export function runConfigDraftSelections(
         ? "cpt"
         : config.training_type === "Full Finetuning"
           ? "full"
-          : config.load_in_4bit === false
-            ? "lora"
-            : "qlora",
+          : config.training_type === "Supervised Fine-Tuning"
+            ? "sft"
+            : config.load_in_4bit === false
+              ? "lora"
+              : "qlora",
     datasetSource,
     dataset,
     uploadedFile,

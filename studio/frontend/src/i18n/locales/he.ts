@@ -3727,6 +3727,11 @@ export const he = {
           "DPO או GRPO: עיצוב ההתנהגות באמצעות העדפות או ציוני תגמול.",
         note: "RL",
       },
+      sft: {
+        label: "Supervised Fine-Tuning",
+        hint: "Instruction and chat data, trained end to end with SFT (SFTTrainer).",
+        note: "SFT",
+      },
     },
     subtitles: {
       configure: "הגדר והתחל אימון",

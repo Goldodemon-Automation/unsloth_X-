@@ -3626,6 +3626,11 @@ export const hi = {
           "DPO या GRPO: प्राथमिकताओं या रिवॉर्ड स्कोर से व्यवहार को आकार दें।",
         note: "RL",
       },
+      sft: {
+        label: "Supervised Fine-Tuning",
+        hint: "Instruction and chat data, trained end to end with SFT (SFTTrainer).",
+        note: "SFT",
+      },
     },
     subtitles: {
       configure: "कॉन्फ़िगर करें और ट्रेनिंग शुरू करें",

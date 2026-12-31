@@ -3667,6 +3667,11 @@ export const de = {
           "DPO oder GRPO: Verhalten über Präferenzen oder Belohnungswerte formen.",
         note: "RL",
       },
+      sft: {
+        label: "Supervised Fine-Tuning",
+        hint: "Instruction and chat data, trained end to end with SFT (SFTTrainer).",
+        note: "SFT",
+      },
     },
     subtitles: {
       configure: "Training konfigurieren und starten",

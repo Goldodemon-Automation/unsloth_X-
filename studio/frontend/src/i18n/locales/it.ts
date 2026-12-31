@@ -3671,6 +3671,11 @@ export const it = {
           "DPO o GRPO: modella il comportamento con preferenze o punteggi di ricompensa.",
         note: "RL",
       },
+      sft: {
+        label: "Supervised Fine-Tuning",
+        hint: "Instruction and chat data, trained end to end with SFT (SFTTrainer).",
+        note: "SFT",
+      },
     },
     subtitles: {
       configure: "Configura e avvia l'addestramento",

@@ -3585,6 +3585,11 @@ export const ja = {
           "DPO または GRPO：選好や報酬スコアで挙動を調整します。",
         note: "RL",
       },
+      sft: {
+        label: "Supervised Fine-Tuning",
+        hint: "Instruction and chat data, trained end to end with SFT (SFTTrainer).",
+        note: "SFT",
+      },
     },
     subtitles: {
       configure: "設定とトレーニングの開始",

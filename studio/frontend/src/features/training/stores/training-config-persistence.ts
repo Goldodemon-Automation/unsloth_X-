@@ -207,6 +207,9 @@ function defaultLearningRateForMethod(method: unknown): number {
   if (method === "full") {
     return LR_DEFAULT_FULL;
   }
+  if (method === "sft") {
+    return LR_DEFAULT_FULL;
+  }
   if (method === "cpt") {
     return LR_DEFAULT_CPT;
   }

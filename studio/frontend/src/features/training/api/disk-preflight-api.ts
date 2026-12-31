@@ -40,6 +40,7 @@ export interface DiskPreflightReport {
 
 function diskMethod(method: TrainingMethod): "lora" | "qlora" | "full" | "cpt" {
   if (method === "full" || method === "cpt") return method;
+  if (method === "sft") return "full";
   return method === "qlora" ? "qlora" : "lora";
 }
 

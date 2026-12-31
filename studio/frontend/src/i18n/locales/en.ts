@@ -4454,6 +4454,11 @@ export const en = {
         hint: "DPO or GRPO: shape behaviour with preferences or reward scores.",
         note: "RL",
       },
+      sft: {
+        label: "Supervised Fine-Tuning",
+        hint: "Instruction and chat data, trained end to end with SFT (SFTTrainer).",
+        note: "SFT",
+      },
     },
     subtitles: {
       configure: "Configure and start training",

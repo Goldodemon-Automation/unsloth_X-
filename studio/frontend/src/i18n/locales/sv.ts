@@ -3844,6 +3844,11 @@ export const sv = {
           "DPO eller GRPO: forma beteendet med preferenser eller belöningspoäng.",
         note: "RL",
       },
+      sft: {
+        label: "Supervised Fine-Tuning",
+        hint: "Instruction and chat data, trained end to end with SFT (SFTTrainer).",
+        note: "SFT",
+      },
     },
     subtitles: {
       configure: "Konfigurera och starta träning",

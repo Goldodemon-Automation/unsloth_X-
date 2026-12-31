@@ -8,7 +8,8 @@ export type TrainingMethod =
   | "full"
   | "cpt"
   | "rl"
-  | "cora";
+  | "cora"
+  | "sft";
 
 export function isTrainingMethod(value: unknown): value is TrainingMethod {
   return (
@@ -17,7 +18,8 @@ export function isTrainingMethod(value: unknown): value is TrainingMethod {
     value === "full" ||
     value === "cpt" ||
     value === "rl" ||
-    value === "cora"
+    value === "cora" ||
+    value === "sft"
   );
 }
 

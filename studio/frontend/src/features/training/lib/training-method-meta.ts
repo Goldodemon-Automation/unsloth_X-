@@ -11,6 +11,7 @@ export const TRAINING_METHOD_ORDER: readonly TrainingMethod[] = [
   "full",
   "cpt",
   "rl",
+  "sft",
 ];
 
 /** The rows the method picker shows: a decision model takes only the methods its backbone does. */
@@ -71,5 +72,11 @@ export const TRAINING_METHOD_META: Record<TrainingMethod, TrainingMethodMeta> =
       hintKey: "studio.methods.rl.hint",
       noteKey: "studio.methods.rl.note",
       dotClass: "bg-rose-500/70",
+    },
+    sft: {
+      labelKey: "studio.methods.sft.label",
+      hintKey: "studio.methods.sft.hint",
+      noteKey: "studio.methods.sft.note",
+      dotClass: "bg-cyan-500/70",
     },
   };
