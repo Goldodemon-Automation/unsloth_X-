@@ -3639,6 +3639,11 @@ export const ru = {
           "DPO или GRPO: настройка поведения по предпочтениям или оценкам награды.",
         note: "RL",
       },
+      sft: {
+        label: "Supervised Fine-Tuning",
+        hint: "Instruction and chat data, trained end to end with SFT (SFTTrainer).",
+        note: "SFT",
+      },
     },
     subtitles: {
       configure: "Настройте и запустите обучение",

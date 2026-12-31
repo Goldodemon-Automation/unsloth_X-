@@ -181,6 +181,7 @@ export function recommendationDiff(
 
 function fitMethod(method: TrainingMethod): string {
   if (method === "full" || method === "cpt") return method;
+  if (method === "sft") return "full";
   return method === "qlora" ? "qlora" : "lora";
 }
 

@@ -3614,6 +3614,11 @@ export const ar = {
           "DPO أو GRPO: تشكيل السلوك عبر التفضيلات أو درجات المكافأة.",
         note: "RL",
       },
+      sft: {
+        label: "Supervised Fine-Tuning",
+        hint: "Instruction and chat data, trained end to end with SFT (SFTTrainer).",
+        note: "SFT",
+      },
     },
     subtitles: {
       configure: "إعداد التدريب وبدئه",

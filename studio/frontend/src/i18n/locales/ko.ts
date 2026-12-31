@@ -3604,6 +3604,11 @@ export const ko = {
           "DPO 또는 GRPO: 선호도나 보상 점수로 동작을 조정합니다.",
         note: "RL",
       },
+      sft: {
+        label: "Supervised Fine-Tuning",
+        hint: "Instruction and chat data, trained end to end with SFT (SFTTrainer).",
+        note: "SFT",
+      },
     },
     subtitles: {
       configure: "구성하고 학습 시작",

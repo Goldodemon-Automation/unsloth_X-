@@ -281,7 +281,7 @@ export function ProgressSection({
         configRow(t("studio.progress.warmupSteps"), cfgWarmupSteps),
       ],
     },
-    ...(data.trainingMethod !== "full"
+    ...(data.trainingMethod !== "full" && data.trainingMethod !== "sft"
       ? [
         {
           section: "LoRA",

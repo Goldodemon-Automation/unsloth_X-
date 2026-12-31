@@ -3544,6 +3544,11 @@ export const zhCN = {
           "DPO 或 GRPO：通过偏好或奖励分数调整行为。",
         note: "RL",
       },
+      sft: {
+        label: "Supervised Fine-Tuning",
+        hint: "Instruction and chat data, trained end to end with SFT (SFTTrainer).",
+        note: "SFT",
+      },
     },
     subtitles: {
       configure: "配置并开始训练",

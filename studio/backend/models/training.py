@@ -275,10 +275,14 @@ class TrainingStartRequest(BaseModel):
         description = "Opaque client-generated identifier used to reconcile an ambiguous start response",
     )
     training_type: Literal[
-        "LoRA/QLoRA", "Full Finetuning", "Continued Pretraining", "Policy Alignment"
+        "LoRA/QLoRA",
+        "Full Finetuning",
+        "Continued Pretraining",
+        "Policy Alignment",
+        "Supervised Fine-Tuning",
     ] = Field(
         ...,
-        description = "Training type: LoRA/QLoRA, Full Finetuning, Continued Pretraining, or Policy Alignment",
+        description = "Training type: LoRA/QLoRA, Full Finetuning, Continued Pretraining, Policy Alignment, or Supervised Fine-Tuning",
     )
     training_preset: Optional[Literal["cora", "qlora"]] = Field(
         None,

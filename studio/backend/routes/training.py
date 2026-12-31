@@ -2030,6 +2030,7 @@ def _disk_preflight_for_config(config: dict[str, Any]) -> dict[str, Any]:
         "LoRA/QLoRA": "lora",
         "Full Finetuning": "full",
         "Continued Pretraining": "cpt",
+        "Supervised Fine-Tuning": "full",
     }.get(method, "lora")
     if method_key == "lora" and config.get("load_in_4bit"):
         method_key = "qlora"

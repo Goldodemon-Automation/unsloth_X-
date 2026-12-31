@@ -16,6 +16,7 @@ const BACKEND_TRAINING_TYPE: Record<TrainingMethod, string> = {
   full: "Full Finetuning",
   cpt: "Continued Pretraining",
   rl: "Policy Alignment",
+  sft: "Supervised Fine-Tuning",
 };
 
 const TRAINING_METHOD_LABELS: Record<TrainingMethod, string> = {
@@ -25,6 +26,7 @@ const TRAINING_METHOD_LABELS: Record<TrainingMethod, string> = {
   full: "Full",
   cpt: "CPT",
   rl: "RL",
+  sft: "SFT",
 };
 
 export function toBackendTrainingType(trainingMethod: TrainingMethod): string {
@@ -106,6 +108,9 @@ export function parseBackendTrainingMethod(
   }
   if (trainingType === "Policy Alignment") {
     return "rl";
+  }
+  if (trainingType === "Supervised Fine-Tuning") {
+    return "sft";
   }
   if (trainingType === "LoRA/QLoRA") {
     return loadIn4Bit ? "qlora" : "lora";

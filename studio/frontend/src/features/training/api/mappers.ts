@@ -53,7 +53,8 @@ export function trainingLoadsIn4Bit(
   config: Pick<TrainingConfigState, "trainingMethod" | "selectedModel">,
 ): boolean {
   const isCpt = config.trainingMethod === "cpt";
-  const adapterMethod = config.trainingMethod !== "full";
+  // SFT trains without adapters (like full finetuning): no LoRA variant, no target modules.
+  const adapterMethod = config.trainingMethod !== "full" && config.trainingMethod !== "sft";
   const isQloraMethod =
     config.trainingMethod === "qlora" ||
     config.trainingMethod === "rl" ||
@@ -75,6 +76,7 @@ export function offloadSupported(
 ): boolean {
   return (
     config.trainingMethod !== "full" &&
+    config.trainingMethod !== "sft" &&
     !config.isEmbeddingModel &&
     !config.isAudioModel &&
     config.modelType !== "embeddings" &&
@@ -192,7 +194,7 @@ export function buildTrainingStartPayload(
   // No torch accelerator on this host: the backend runs CoRA through transformers + PEFT on the
   // CPU, so the payload drops 4-bit loading and LoftQ with it.
   const cpuHost = system?.device_backend === "cpu";
-  const adapterMethod = trainingMethod !== "full";
+  const adapterMethod = trainingMethod !== "full" && trainingMethod !== "sft";
   const loraVariants = adapterMethod && !isDecision;
   const _selectedModelLower = (config.selectedModel ?? "").toLowerCase();
   // DeepSeek OCR ignores user-selected image size; do not send it.
