@@ -184,7 +184,7 @@ function SpecCard({
   );
 }
 
-export function MergePage(): ReactElement {
+export function MergePage({ embedded = false }: { embedded?: boolean } = {}): ReactElement {
   const signalReady = useAppShellReadySignal();
   const navigate = useNavigate();
   const hfToken = useHfTokenStore((s) => s.token);
@@ -524,21 +524,23 @@ export function MergePage(): ReactElement {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-background">
+    <div className={embedded ? "contents" : "flex h-full min-h-0 flex-col bg-background"}>
       <div className="mx-auto flex w-full max-w-[calc(1180px*var(--ui-space-scale,1))] flex-col gap-6 px-5 pb-20 pt-8 max-sm:px-4 sm:px-9">
-        <header className="font-heading flex flex-col gap-4">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <h1 className="page-title-halo text-ui-30 font-semibold leading-[1.04] tracking-[-0.028em] text-foreground sm:text-ui-34">
-                Merging Studio
-              </h1>
-              <p className="page-title-halo text-sm text-muted-foreground">
-                Fuse 2 to {maxModels} checkpoints — same family or different
-                architectures — by weights or by a trained MMoE router.
-              </p>
+        {!embedded && (
+          <header className="font-heading flex flex-col gap-4">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <h1 className="page-title-halo text-ui-30 font-semibold leading-[1.04] tracking-[-0.028em] text-foreground sm:text-ui-34">
+                  Merging Studio
+                </h1>
+                <p className="page-title-halo text-sm text-muted-foreground">
+                  Fuse 2 to {maxModels} checkpoints — same family or different
+                  architectures — by weights or by a trained MMoE router.
+                </p>
+              </div>
             </div>
-          </div>
-        </header>
+          </header>
+        )}
 
         <section className="elevated-card flex flex-col gap-4 p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">

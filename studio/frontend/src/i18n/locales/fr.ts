@@ -39,24 +39,7 @@ export const fr = {
       optimizerMissing: "Le point de contrôle ne contient pas l'état de l'optimiseur.",
       failed: "La vérification de reprise n'a pas pu s'exécuter.",
   },
-  labs: {
-    cleanup: {
-      retentionTitle: "Politique de rétention",
-      retentionHint: "Conservez les meilleures exécutions par projet selon la perte finale et supprimez le reste. Seuls les dossiers de sortie proposés à la suppression par l’analyse sont éligibles.",
-      retentionKeep: "Conserver par projet",
-      retentionPreview: "Aperçu",
-      retentionReady: "{count} dossiers · {size}",
-      retentionNone: "Chaque projet respecte déjà la limite.",
-      retentionDelete: "Supprimer l’aperçu",
-      retentionFailed: "L’aperçu de rétention n’a pas pu être généré.",
-    },
-    benchmarks: {
-        trendTitle: "Tendance des scores",
-        trendDescription: "Score du candidat par benchmark enregistré, du plus ancien au plus récent. Une baisse d’au moins 1,5 point sous le meilleur précédent de l’artefact est signalée.",
-        trendRegression: "{value} pts sous le meilleur",
-        trendBest: "Nouveau meilleur",
-        trendFlat: "Dans le bruit",
-    },
+  fun: {
     picker: {
       hubMode: "Hugging Face",
       localMode: "Chemin local",

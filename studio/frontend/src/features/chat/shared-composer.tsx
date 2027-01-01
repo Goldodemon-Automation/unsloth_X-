@@ -843,6 +843,11 @@ export function SharedComposer({
   );
   const preserveThinking = useChatRuntimeStore((s) => s.preserveThinking);
   const setPreserveThinking = useChatRuntimeStore((s) => s.setPreserveThinking);
+  const supportsLoop = useChatRuntimeStore((s) => s.supportsLoop);
+  const loopEnabled = useChatRuntimeStore((s) => s.loopEnabled);
+  const loopAmount = useChatRuntimeStore((s) => s.loopAmount);
+  const setLoopEnabled = useChatRuntimeStore((s) => s.setLoopEnabled);
+  const setLoopAmount = useChatRuntimeStore((s) => s.setLoopAmount);
   const supportsTools = useChatRuntimeStore((s) => s.supportsTools);
   const [skillsSwitchOn] = useSkillsSwitch();
 
@@ -3471,6 +3476,23 @@ export function SharedComposer({
                   ) : null}
                 </button>
               )
+            ) : null}
+            {supportsLoop && modelLoaded ? (
+              <>
+                <button
+                  type="button"
+                  className="unsloth-thinking-pill"
+                  data-pill-label="Example Loop"
+                  onClick={() => setLoopEnabled(!loopEnabled)}
+                >
+                  Example Loop
+                </button>
+                {loopEnabled ? (
+                  <span data-pill-label="Loop Amount">
+                    Loop Amount 1x (Doesn't loop), 2x, 3x, 4x,
+                  </span>
+                ) : null}
+              </>
             ) : null}
             {
               <>

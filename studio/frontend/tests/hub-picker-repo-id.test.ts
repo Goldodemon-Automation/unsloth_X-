@@ -3,12 +3,12 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
-import type * as Field from "../src/features/labs/components/hub-picker-field.tsx";
-import { parseRepoId } from "../src/features/labs/components/hub-repo-id.ts";
+import type * as Field from "../src/features/fun/components/hub-picker-field.tsx";
+import { parseRepoId } from "../src/features/fun/components/hub-repo-id.ts";
 import { loadWithStubs, stubJsxRuntime } from "./helpers/module-stubs.ts";
 
 const FIELD_URL = new URL(
-  "../src/features/labs/components/hub-picker-field.tsx",
+  "../src/features/fun/components/hub-picker-field.tsx",
   import.meta.url,
 );
 

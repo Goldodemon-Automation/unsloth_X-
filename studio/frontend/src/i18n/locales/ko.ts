@@ -39,24 +39,7 @@ export const ko = {
       optimizerMissing: "체크포인트에 옵티마이저 상태가 없습니다.",
       failed: "재개 검사를 실행할 수 없습니다.",
   },
-  labs: {
-    cleanup: {
-      retentionTitle: "보존 정책",
-      retentionHint: "프로젝트별로 최종 손실이 가장 좋은 실행을 유지하고 나머지를 삭제합니다. 스캔이 삭제 가능으로 표시한 출력 폴더만 대상입니다.",
-      retentionKeep: "프로젝트당 유지",
-      retentionPreview: "미리보기",
-      retentionReady: "{count}개 폴더 · {size}",
-      retentionNone: "모든 프로젝트가 이미 한도 내에 있습니다.",
-      retentionDelete: "미리보기 항목 삭제",
-      retentionFailed: "보존 미리보기를 만들지 못했습니다.",
-    },
-    benchmarks: {
-        trendTitle: "점수 추세",
-        trendDescription: "기록된 벤치마크별 후보 점수(오래된 순). 해당 아티팩트의 이전 최고보다 1.5점 이상 낮으면 표시합니다.",
-        trendRegression: "최고보다 {value}점 낮음",
-        trendBest: "새 최고",
-        trendFlat: "노이즈 범위",
-    },
+  fun: {
     picker: {
       hubMode: "Hugging Face",
       localMode: "로컬 경로",

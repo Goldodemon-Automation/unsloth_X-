@@ -292,9 +292,9 @@ const CHAT_ONLY_ALLOWED = new Set([
   // Expansion loads a checkpoint, so it is CPU work too, and a chat-only host must be able to
   // read its own refusal reasons instead of being redirected away from them.
   "/scale",
-  // Labs is browsing and config-only planning: no accelerator is involved, and the
-  // page has to be able to render its own "turn Labs on" card.
-  "/labs",
+  // Fun's checkpoint surgery runs on CPU: no accelerator is involved, and the page
+  // has to be able to render its own refusal reasons.
+  "/fun",
   // Chat-only hosts serve the API like any other, so the monitor must be reachable there
   // or the overlay's "Expand" and the Settings API card redirect to /chat.
   "/api-monitor",

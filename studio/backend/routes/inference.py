@@ -8962,6 +8962,31 @@ def _live_carveout_advice(llama_backend: LlamaCppBackend) -> Optional[dict]:
     return advice
 
 
+def _fun_loop_fields(model_path: Any) -> dict:
+    """Example Loop support flags for a status/load response. Never raises."""
+    try:
+        from core.fun.loopify import loop_support
+
+        info = loop_support(model_path)
+    except Exception:
+        return {
+            "supports_loop": False,
+            "loop_supported": False,
+            "loop_options": [],
+            "loop_amount_options": [],
+            "loop_amount": None,
+        }
+    supported = bool(info.get("supported"))
+    options = list(info.get("options") or []) if supported else []
+    return {
+        "supports_loop": supported,
+        "loop_supported": supported,
+        "loop_options": options,
+        "loop_amount_options": options,
+        "loop_amount": info.get("configured_amount") if supported else None,
+    }
+
+
 def _gguf_load_response(
     llama_backend: LlamaCppBackend,
     status: str,
@@ -8972,6 +8997,11 @@ def _gguf_load_response(
     inference_identifier: Optional[str] = None,
 ) -> LoadResponse:
     return LoadResponse(
+        **_fun_loop_fields(
+            getattr(llama_backend, "gguf_path", None)
+            or llama_backend.model_identifier
+            or model
+        ),
         status = status,
         model = model,
         # Not the bare identifier: the already-resident path leaves display_name unset,
@@ -20088,6 +20118,7 @@ async def _load_model_impl(
                     reasoning_always_on = _sf_flags["reasoning_always_on"],
                     supports_preserve_thinking = _sf_flags["supports_preserve_thinking"],
                     preserve_thinking_default = _sf_flags.get("preserve_thinking_default", False),
+                    **_fun_loop_fields(backend.active_model_name),
                     supports_tools = _sf_flags["supports_tools"],
                     context_length = _positive_int_or_none(_model_info.get("context_length")),
                     native_context_length = _positive_int_or_none(
@@ -21005,6 +21036,7 @@ async def _load_model_impl(
             reasoning_always_on = _sf_flags["reasoning_always_on"],
             supports_preserve_thinking = _sf_flags["supports_preserve_thinking"],
             preserve_thinking_default = _sf_flags.get("preserve_thinking_default", False),
+            **_fun_loop_fields(request.model_path or config.identifier),
             supports_tools = _sf_flags["supports_tools"],
             context_length = _positive_int_or_none(_model_info.get("context_length")),
             native_context_length = _positive_int_or_none(_model_info.get("native_context_length")),
@@ -23669,6 +23701,7 @@ async def _slot_status(current_subject: str):
                 context_length_fitted = None,
                 supports_reasoning = _npu_model.reasoning,
                 reasoning_style = "enable_thinking",
+                **_fun_loop_fields(getattr(_npu_model, "model_path", None)),
                 supports_tools = _npu_model.tools,
                 llama_cpp_supports_mtp = _supports_mtp,
             )
@@ -23718,6 +23751,9 @@ async def _slot_status(current_subject: str):
                 loaded = ([_display_model_id] if _display_model_id else [])
                 + [name for name in _standard_models_still_held() if name != _display_model_id],
                 inference = _inference_cfg,
+                **_fun_loop_fields(
+                    getattr(llama_backend, "gguf_path", None) or _model_id
+                ),
                 **_runtime_fields,
                 requested_context_length = llama_backend.requested_n_ctx,
                 llama_cpp_supports_mtp = _supports_mtp,
@@ -23848,6 +23884,7 @@ async def _slot_status(current_subject: str):
             reasoning_always_on = _sf_flags["reasoning_always_on"],
             supports_preserve_thinking = _sf_flags["supports_preserve_thinking"],
             preserve_thinking_default = _sf_flags.get("preserve_thinking_default", False),
+            **_fun_loop_fields(model_info.get("model_path") or _active),
             supports_tools = _sf_flags["supports_tools"],
             context_length = _positive_int_or_none(model_info.get("context_length")),
             native_context_length = _positive_int_or_none(model_info.get("native_context_length")),

@@ -14,6 +14,7 @@ import {
   LibrariesIcon,
   MoreHorizontalIcon,
   PencilEdit02Icon,
+  SparklesIcon,
   ApiIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -43,7 +44,7 @@ const ITEM_META: Record<
   train: { icon: TestTubeOutlineIcon, labelKey: "shell.navigation.train" },
   merge: { icon: LayerIcon, labelKey: "shell.navigation.merge" },
   scale: { icon: ArrowExpand02Icon, labelKey: "shell.navigation.scale" },
-  labs: { icon: TestTubeOutlineIcon, labelKey: "shell.navigation.labs" },
+  fun: { icon: SparklesIcon, labelKey: "shell.navigation.fun" },
   video: { icon: FlimSlateIcon, labelKey: "shell.navigation.video" },
   audio: { icon: AiSpeechIcon, labelKey: "shell.navigation.audio" },
   recipes: { icon: ChefHatIcon, labelKey: "shell.navigation.recipes" },

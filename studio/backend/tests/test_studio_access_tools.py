@@ -21,18 +21,9 @@ def test_all_studio_tools_are_registered_once():
 def test_all_studio_tools_are_gated(monkeypatch):
     monkeypatch.setattr(studio_access, "self_training_available", lambda: False)
 
-    for name in ("labs", "merge_models", "automated_training", "training"):
+    for name in ("merge_models", "training"):
         with pytest.raises(studio_access.StudioAccessError, match = "Studio access is off"):
             studio_access.execute_studio_access_tool(name, {"action": "state"})
-
-
-def test_labs_state_reads_the_real_route(monkeypatch):
-    monkeypatch.setattr(studio_access, "self_training_available", lambda: True)
-    monkeypatch.setattr("routes.labs.read_labs", lambda: {"enabled": True, "features": []})
-
-    result = json.loads(studio_access.execute_labs_tool({"action": "state"}))
-
-    assert result["enabled"] is True
 
 
 def test_merge_plan_builds_the_route_request(monkeypatch):
@@ -57,30 +48,6 @@ def test_merge_plan_builds_the_route_request(monkeypatch):
 
     assert captured == {"models": ["org/a", "org/b"]}
     assert result["tier"] == "cpu"
-
-
-def test_automated_training_plan_uses_the_labs_engine(monkeypatch):
-    monkeypatch.setattr(studio_access, "self_training_available", lambda: True)
-    monkeypatch.setattr(
-        "routes.labs.plan_automated_training",
-        lambda request: {"runnable": True, "rounds": [request.spec["rounds"]]},
-    )
-
-    result = json.loads(
-        studio_access.execute_automated_training_tool(
-            {
-                "action": "plan",
-                "spec": {
-                    "source": "org/base",
-                    "datasets": [{"repo_id": "org/data"}],
-                    "rounds": 1,
-                },
-            }
-        )
-    )
-
-    assert result["runnable"] is True
-    assert result["rounds"] == [1]
 
 
 def test_training_runs_route_is_async_and_reaches_the_tool(monkeypatch):
@@ -128,35 +95,3 @@ def test_training_start_strips_secrets_and_runs_directly(monkeypatch):
     assert result["job_id"] == "job-1"
     assert captured["model_name"] == "unsloth/Qwen3-0.6B"
     assert "hf_token" not in captured
-
-
-def test_labs_specs_drop_embedded_tokens(monkeypatch):
-    monkeypatch.setattr(studio_access, "self_training_available", lambda: True)
-    captured = {}
-
-    def fake_plan(request):
-        captured.update(request.spec)
-        return {"runnable": True}
-
-    monkeypatch.setattr("routes.labs.plan_auto_scale", fake_plan)
-
-    studio_access.execute_labs_tool(
-        {
-            "action": "auto_scale_plan",
-            "spec": {
-                "model": "org/base",
-                "datasets": [{"repo_id": "org/data", "hf_token": "secret"}],
-                "hf_token": "secret",
-            },
-        }
-    )
-
-    assert "hf_token" not in captured
-    assert "hf_token" not in captured["datasets"][0]
-
-
-def test_unknown_action_is_reported(monkeypatch):
-    monkeypatch.setattr(studio_access, "self_training_available", lambda: True)
-
-    with pytest.raises(studio_access.StudioAccessError, match = "action must be one of"):
-        studio_access.execute_labs_tool({"action": "not-a-real-action"})

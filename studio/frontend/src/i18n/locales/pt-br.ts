@@ -39,24 +39,7 @@ export const ptBR = {
       optimizerMissing: "O checkpoint não tem estado do otimizador.",
       failed: "Não foi possível executar a verificação de retomada.",
   },
-  labs: {
-    cleanup: {
-      retentionTitle: "Política de retenção",
-      retentionHint: "Mantenha as melhores execuções por projeto pela perda final e remova o resto. Apenas pastas de saída que a verificação oferece para excluir são elegíveis.",
-      retentionKeep: "Manter por projeto",
-      retentionPreview: "Prévia",
-      retentionReady: "{count} pastas · {size}",
-      retentionNone: "Todos os projetos já cabem no limite.",
-      retentionDelete: "Excluir prévia",
-      retentionFailed: "Não foi possível montar a prévia de retenção.",
-    },
-    benchmarks: {
-        trendTitle: "Tendência de pontuação",
-        trendDescription: "Pontuação do candidato por benchmark registrado, do mais antigo ao mais novo. Uma queda de 1,5 ponto ou mais abaixo do melhor anterior do artefato é sinalizada.",
-        trendRegression: "{value} pts abaixo do melhor",
-        trendBest: "Novo melhor",
-        trendFlat: "Dentro do ruído",
-    },
+  fun: {
     picker: {
       hubMode: "Hugging Face",
       localMode: "Caminho local",

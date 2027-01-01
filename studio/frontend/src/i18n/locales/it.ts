@@ -38,24 +38,7 @@ export const it = {
       optimizerMissing: "Il checkpoint non contiene lo stato dell'ottimizzatore.",
       failed: "Impossibile eseguire il controllo di ripresa.",
   },
-  labs: {
-    cleanup: {
-      retentionTitle: "Politica di conservazione",
-      retentionHint: "Conserva le esecuzioni migliori per progetto in base alla perdita finale e rimuovi il resto. Sono idonee solo le cartelle di output che la scansione propone di eliminare.",
-      retentionKeep: "Mantieni per progetto",
-      retentionPreview: "Anteprima",
-      retentionReady: "{count} cartelle · {size}",
-      retentionNone: "Ogni progetto rientra già nel limite.",
-      retentionDelete: "Elimina anteprima",
-      retentionFailed: "Non è stato possibile creare l’anteprima.",
-    },
-    benchmarks: {
-        trendTitle: "Andamento dei punteggi",
-        trendDescription: "Punteggio del candidato per benchmark registrato, dal meno recente al più recente. Un calo di almeno 1,5 punti sotto il miglior precedente dell’artefatto viene segnalato.",
-        trendRegression: "{value} punti sotto il migliore",
-        trendBest: "Nuovo migliore",
-        trendFlat: "Nel rumore",
-    },
+  fun: {
     picker: {
       hubMode: "Hugging Face",
       localMode: "Percorso locale",

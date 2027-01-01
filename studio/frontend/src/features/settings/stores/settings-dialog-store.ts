@@ -26,7 +26,6 @@ export const SETTINGS_TABS = [
   "browser",
   "debugging",
   "telemetry",
-  "labs",
   "about",
 ] as const;
 

@@ -36,24 +36,7 @@ export const sv = {
       optimizerMissing: "Kontrollpunkten saknar optimerartillstånd.",
       failed: "Återupptagandekontrollen kunde inte köras.",
   },
-  labs: {
-    cleanup: {
-      retentionTitle: "Bevarandepolicy",
-      retentionHint: "Behåll de bästa körningarna per projekt efter slutförlust och ta bort resten. Endast utdatamappar som skanningen erbjuder för borttagning är valbara.",
-      retentionKeep: "Behåll per projekt",
-      retentionPreview: "Förhandsgranska",
-      retentionReady: "{count} mappar · {size}",
-      retentionNone: "Varje projekt ryms redan inom gränsen.",
-      retentionDelete: "Ta bort förhandsgranskade",
-      retentionFailed: "Förhandsgranskningen kunde inte skapas.",
-    },
-    benchmarks: {
-        trendTitle: "Poängtrend",
-        trendDescription: "Kandidatpoäng per registrerad benchmark, äldst först. Ett fall på 1,5 poäng eller mer under artefaktens tidigare bästa flaggas.",
-        trendRegression: "{value} poäng under bästa",
-        trendBest: "Nytt bästa",
-        trendFlat: "Inom bruset",
-    },
+  fun: {
     picker: {
       hubMode: "Hugging Face",
       localMode: "Lokal sökväg",

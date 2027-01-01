@@ -119,7 +119,7 @@ test("a customized version-5 sidebar keeps its order and only gains the rows add
       "audio",
       "merge",
       "scale",
-      "labs",
+      "fun",
     ],
   );
   // Each appended row keeps the default it shipped with.
@@ -130,7 +130,7 @@ test("a customized version-5 sidebar keeps its order and only gains the rows add
       ["audio", false],
       ["merge", true],
       ["scale", true],
-      ["labs", true],
+      ["fun", true],
     ],
   );
 });
@@ -160,7 +160,7 @@ test("an install sitting on the version-6 default adopts the current layout", ()
     "train",
     "merge",
     "scale",
-    "labs",
+    "fun",
   ]);
 });
 

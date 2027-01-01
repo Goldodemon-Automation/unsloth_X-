@@ -39,24 +39,7 @@ export const he = {
       optimizerMissing: "בנקודת השמירה אין מצב אופטימייזר.",
       failed: "לא ניתן היה להריץ את בדיקת ההמשך.",
   },
-  labs: {
-    cleanup: {
-      retentionTitle: "מדיניות שימור",
-      retentionHint: "השאירו את ההרצות הטובות ביותר לכל פרויקט לפי ההפסד הסופי ומחקו את השאר. רק תיקיות פלט שהסריקה מציעה למחיקה זכאיות.",
-      retentionKeep: "לשמור לכל פרויקט",
-      retentionPreview: "תצוגה מקדימה",
-      retentionReady: "{count} תיקיות · {size}",
-      retentionNone: "כל הפרויקטים כבר בתוך המגבלה.",
-      retentionDelete: "מחק את התצוגה",
-      retentionFailed: "לא ניתן היה לבנות את תצוגת השימור.",
-    },
-    benchmarks: {
-        trendTitle: "מגמת ניקוד",
-        trendDescription: "ניקוד המועמד לכל בנצ'מרק שנרשם, מהישן לחדש. ירידה של 1.5 נקודות או יותר מתחת לשיא הקודם של הארטיפקט מסומנת.",
-        trendRegression: "{value} נק' מתחת לשיא",
-        trendBest: "שיא חדש",
-        trendFlat: "בתוך הרעש",
-    },
+  fun: {
     picker: {
       hubMode: "Hugging Face",
       localMode: "נתיב מקומי",

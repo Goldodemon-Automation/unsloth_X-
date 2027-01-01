@@ -239,6 +239,8 @@ export function applyActiveModelStatusToStore(
       ? (status.reasoning_effort_levels as ReasoningEffort[])
       : (["low", "medium", "high"] as const);
   const supportsPreserveThinking = status.supports_preserve_thinking ?? false;
+  const supportsLoop = status.supports_loop ?? false;
+  const loopAmount = status.loop_amount ?? 1;
   const preserveThinkingOnLoad = resolvePreserveThinkingOnLoad(status);
   const supportsTools = status.supports_tools ?? false;
   const storedReasoningEnabled = loadOptionalBool(CHAT_REASONING_ENABLED_KEY);
@@ -479,6 +481,9 @@ export function applyActiveModelStatusToStore(
     reasoningEffortLevels,
     reasoningEffort: clampedReasoningEffort,
     supportsPreserveThinking,
+    supportsLoop,
+    loopEnabled: supportsLoop,
+    loopAmount,
     ...(hydratingExistingModel && {
       preserveThinking: preserveThinkingOnLoad,
     }),

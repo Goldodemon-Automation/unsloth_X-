@@ -1675,6 +1675,26 @@ class _InferenceRuntimeFields(BaseModel):
         False,
         description = "Default preserve_thinking value resolved for the active model family",
     )
+    supports_loop: bool = Field(
+        False,
+        description = "Whether the active checkpoint is an Example Loop (looped-transformer) model",
+    )
+    loop_supported: bool = Field(
+        False,
+        description = "Alias of supports_loop: the active checkpoint can run Example Loop recurrence amounts",
+    )
+    loop_options: List[int] = Field(
+        default_factory = list,
+        description = "Loop Amount choices offered for a supported Example Loop model (1, 2, 3, 4, ...)",
+    )
+    loop_amount_options: List[int] = Field(
+        default_factory = list,
+        description = "Alias of loop_options for clients reading the plural name",
+    )
+    loop_amount: Optional[int] = Field(
+        None,
+        description = "Configured loop count of the active Example Loop checkpoint, else null",
+    )
     supports_tools: bool = Field(
         False,
         description = "Whether model supports tool calling (web search, etc.)",
