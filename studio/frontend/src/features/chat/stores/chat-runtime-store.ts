@@ -2521,6 +2521,9 @@ type ChatRuntimeStore = {
   reasoningEffortLevels: readonly ReasoningEffort[];
   supportsPreserveThinking: boolean;
   preserveThinking: boolean;
+  supportsLoop: boolean;
+  loopEnabled: boolean;
+  loopAmount: number;
   supportsTools: boolean;
   /** Whether the active external provider exposes a server-side web_search (OpenAI /v1/responses).
    *  Distinct from `supportsTools`: this only lights the Search pill for external models. */
@@ -2848,7 +2851,12 @@ type ChatRuntimeStore = {
   setReasoningStyle: (style: ReasoningStyle) => void;
   setReasoningEffort: (effort: ReasoningEffort) => void;
   setPreserveThinking: (value: boolean) => void;
-  setToolsEnabled: (enabled: boolean, options?: { persist?: boolean }) => void;
+  setLoopEnabled: (value: boolean) => void;
+  setLoopAmount: (value: number) => void;
+  setToolsEnabled: (
+    enabled: boolean,
+    options?: { persist?: boolean },
+  ) => void;
   setKeepModelsLoaded: (keep: boolean) => void;
   setLocalMediaModelsReady: (ready: { image: boolean; video: boolean }) => void;
   setCodeToolsEnabled: (enabled: boolean) => void;
@@ -4422,6 +4430,9 @@ export const useChatRuntimeStore = create<ChatRuntimeStore>((set, get) => ({
   lastOpenRouterChosenModel: null,
   supportsPreserveThinking: false,
   preserveThinking: false,
+  supportsLoop: false,
+  loopEnabled: false,
+  loopAmount: 1,
   supportsTools: false,
   supportsBuiltinWebSearch: false,
   supportsBuiltinCodeExecution: false,
@@ -5450,6 +5461,9 @@ export const useChatRuntimeStore = create<ChatRuntimeStore>((set, get) => ({
       supportsReasoningOff: false,
       reasoningEffortLevels: ["low", "medium", "high"],
       supportsPreserveThinking: false,
+      supportsLoop: false,
+      loopEnabled: false,
+      loopAmount: 1,
       supportsTools: false,
       supportsBuiltinWebSearch: false,
       supportsBuiltinCodeExecution: false,
@@ -5638,6 +5652,8 @@ export const useChatRuntimeStore = create<ChatRuntimeStore>((set, get) => ({
         queuedSettingsEpoch: state.queuedSettingsEpoch + 1,
       };
     }),
+  setLoopEnabled: (loopEnabled) => set({ loopEnabled }),
+  setLoopAmount: (loopAmount) => set({ loopAmount }),
   setToolsEnabled: (toolsEnabled, options) =>
     set((state) => {
       if (options?.persist !== false) {

@@ -39,24 +39,7 @@ export const hi = {
       optimizerMissing: "चेकपॉइंट में ऑप्टिमाइज़र स्थिति नहीं है।",
       failed: "फिर से शुरू करने की जाँच नहीं चल सकी।",
   },
-  labs: {
-    cleanup: {
-      retentionTitle: "प्रतिधारण नीति",
-      retentionHint: "प्रत्येक प्रोजेक्ट में अंतिम लॉस के अनुसार सर्वश्रेष्ठ रन रखें और बाकी हटाएँ। केवल वे आउटपुट फ़ोल्डर पात्र हैं जिन्हें स्कैन हटाने के लिए देता है।",
-      retentionKeep: "प्रति प्रोजेक्ट रखें",
-      retentionPreview: "पूर्वावलोकन",
-      retentionReady: "{count} फ़ोल्डर · {size}",
-      retentionNone: "हर प्रोजेक्ट पहले से सीमा में है।",
-      retentionDelete: "पूर्वावलोकन हटाएँ",
-      retentionFailed: "प्रतिधारण पूर्वावलोकन नहीं बन सका।",
-    },
-    benchmarks: {
-        trendTitle: "स्कोर रुझान",
-        trendDescription: "हर दर्ज बेंचमार्क के लिए उम्मीदवार स्कोर, पुराने से नए तक। आर्टिफ़ैक्ट के पिछले सर्वश्रेष्ठ से 1.5 अंक या अधिक गिरावट चिह्नित होती है।",
-        trendRegression: "सर्वश्रेष्ठ से {value} अंक कम",
-        trendBest: "नया सर्वश्रेष्ठ",
-        trendFlat: "शोर के भीतर",
-    },
+  fun: {
     picker: {
       hubMode: "Hugging Face",
       localMode: "स्थानीय पाथ",

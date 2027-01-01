@@ -39,24 +39,7 @@ export const zhCN = {
       optimizerMissing: "检查点没有优化器状态。",
       failed: "恢复检查未能运行。",
   },
-  labs: {
-    cleanup: {
-      retentionTitle: "保留策略",
-      retentionHint: "按最终损失为每个项目保留最佳运行，删除其余运行。只有扫描允许删除的输出文件夹符合条件。",
-      retentionKeep: "每个项目保留",
-      retentionPreview: "预览",
-      retentionReady: "{count} 个文件夹 · {size}",
-      retentionNone: "所有项目都已在限制内。",
-      retentionDelete: "删除预览项",
-      retentionFailed: "无法生成保留预览。",
-    },
-    benchmarks: {
-        trendTitle: "分数趋势",
-        trendDescription: "每个已记录基准的候选分数，从旧到新。低于该产物此前最佳 1.5 分或以上会被标记。",
-        trendRegression: "比最佳低 {value} 分",
-        trendBest: "新最佳",
-        trendFlat: "在噪声范围内",
-    },
+  fun: {
     picker: {
       hubMode: "Hugging Face",
       localMode: "本地路径",

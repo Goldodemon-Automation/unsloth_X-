@@ -39,24 +39,7 @@ export const es = {
       optimizerMissing: "El punto de control no tiene estado del optimizador.",
       failed: "La comprobación de reanudación no pudo ejecutarse.",
   },
-  labs: {
-    cleanup: {
-      retentionTitle: "Política de retención",
-      retentionHint: "Conserva las mejores ejecuciones por proyecto según la pérdida final y elimina el resto. Solo son elegibles las carpetas de salida que el escaneo ofrece borrar.",
-      retentionKeep: "Mantener por proyecto",
-      retentionPreview: "Vista previa",
-      retentionReady: "{count} carpetas · {size}",
-      retentionNone: "Todos los proyectos ya caben en el límite.",
-      retentionDelete: "Borrar lo previsualizado",
-      retentionFailed: "No se pudo crear la vista previa de retención.",
-    },
-    benchmarks: {
-        trendTitle: "Tendencia de puntuación",
-        trendDescription: "Puntuación del candidato por benchmark registrado, de más antiguo a más nuevo. Una caída de 1,5 puntos o más por debajo del mejor previo del artefacto se marca.",
-        trendRegression: "{value} pts por debajo del mejor",
-        trendBest: "Nuevo mejor",
-        trendFlat: "Dentro del ruido",
-    },
+  fun: {
     picker: {
       hubMode: "Hugging Face",
       localMode: "Ruta local",

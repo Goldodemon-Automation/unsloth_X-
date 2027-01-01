@@ -103,7 +103,7 @@ export const SIDEBAR_NAV_ITEM_IDS = [
   "train",
   "merge",
   "scale",
-  "labs",
+  "fun",
   "recipes",
   "export",
   "api",
@@ -154,7 +154,7 @@ export const SIDEBAR_NAV_DEFAULT_PINNED: Record<SidebarNavItemId, boolean> = {
   train: true,
   merge: true,
   scale: true,
-  labs: true,
+  fun: true,
   recipes: false,
   export: false,
   api: false,
@@ -417,10 +417,19 @@ function sanitizeSidebarNav(value: unknown): SidebarNavItemPref[] {
   const items: SidebarNavItemPref[] = [];
   const seen = new Set<SidebarNavItemId>();
   for (const entry of Array.isArray(value) ? value : []) {
-    const source = (entry ?? {}) as Partial<SidebarNavItemPref>;
-    if (!isSidebarNavItemId(source.id) || seen.has(source.id)) continue;
-    seen.add(source.id);
-    items.push({ id: source.id, pinned: source.pinned !== false });
+    const source = (entry ?? {}) as { id?: unknown; pinned?: unknown };
+    // The old Labs row is now Fun; keep the user's saved position and pin state.
+    const id = source.id === "labs" ? "fun" : source.id;
+    if (
+      typeof id !== "string" ||
+      !isSidebarNavItemId(id) ||
+      seen.has(id)
+    ) continue;
+    seen.add(id);
+    items.push({
+      id,
+      pinned: source.pinned !== false,
+    });
   }
   // Ids added after the payload was written land at the end with their default.
   for (const id of SIDEBAR_NAV_ITEM_IDS) {

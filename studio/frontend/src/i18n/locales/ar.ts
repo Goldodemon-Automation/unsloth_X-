@@ -39,24 +39,7 @@ export const ar = {
       optimizerMissing: "نقطة الحفظ لا تحتوي حالة المحسِّن.",
       failed: "تعذر تشغيل فحص الاستئناف.",
   },
-  labs: {
-    cleanup: {
-      retentionTitle: "سياسة الاحتفاظ",
-      retentionHint: "احتفظ بأفضل التشغيلات لكل مشروع حسب الخسارة النهائية واحذف الباقي. لا تتأهل إلا مجلدات الإخراج التي يعرض الفحص حذفها.",
-      retentionKeep: "الاحتفاظ لكل مشروع",
-      retentionPreview: "معاينة",
-      retentionReady: "{count} مجلدات · {size}",
-      retentionNone: "كل المشاريع ضمن الحد بالفعل.",
-      retentionDelete: "حذف المعاينة",
-      retentionFailed: "تعذّر إنشاء معاينة الاحتفاظ.",
-    },
-    benchmarks: {
-        trendTitle: "اتجاه النتيجة",
-        trendDescription: "نتيجة المرشح لكل اختبار مسجّل، من الأقدم إلى الأحدث. يُعلَّم الانخفاض بمقدار 1.5 نقطة أو أكثر عن أفضل نتيجة سابقة للأثر.",
-        trendRegression: "أقل من الأفضل بـ {value} نقطة",
-        trendBest: "أفضل جديد",
-        trendFlat: "داخل الضوضاء",
-    },
+  fun: {
     picker: {
       hubMode: "Hugging Face",
       localMode: "مسار محلي",

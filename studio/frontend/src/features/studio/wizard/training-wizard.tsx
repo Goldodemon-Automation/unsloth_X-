@@ -43,8 +43,6 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { type CSSProperties, type ReactNode, useEffect } from "react";
-import { AutoScaleCard } from "@/features/labs/components/auto-scale-card";
-import { ensureLabsLoaded, useLabsFeature } from "@/features/labs/store";
 import { DatasetPanel } from "../sections/dataset-section";
 import { DatasetSourceToggleAction } from "../sections/dataset-source-toggle";
 import { FieldHint } from "../sections/field-hint";
@@ -497,10 +495,6 @@ export function TrainingWizard({
   const t = useT();
   const trainingMethod = useTrainingConfigStore((s) => s.trainingMethod);
   const selectedModel = useTrainingConfigStore((s) => s.selectedModel);
-  const autoScaleOn = useLabsFeature("auto-scale");
-  useEffect(() => {
-    ensureLabsLoaded();
-  }, []);
   // A model the Scaler cannot work on (quantized, an adapter, MoE, an unsupported family, no
   // readable config) gets no scaling card at all. With no model picked yet the card stays:
   // it is also where any checkpoint can be typed in and expanded.
@@ -525,9 +519,6 @@ export function TrainingWizard({
           chipTint="var(--chart-2)"
         >
           <div className="flex flex-col gap-5">
-            {autoScaleOn ? (
-              <AutoScaleCard defaultModel={selectedModel ?? ""} />
-            ) : null}
             <ScalerPanel
               defaultSource={selectedModel ?? ""}
               onUseCheckpoint={(path) =>

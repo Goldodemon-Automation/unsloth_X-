@@ -45,29 +45,3 @@ def test_rewriting_the_manifest_leaves_one_identical_notice(tmp_path: Path) -> N
 
 def test_an_unwritable_folder_does_not_fail_the_stage() -> None:
     assert nrc_license.stamp(Path("/nonexistent-x8-dir")) is None
-
-
-def test_a_saved_custom_pipeline_carries_the_license(
-    tmp_path: Path, monkeypatch
-) -> None:
-    from core.labs import pipelines
-
-    monkeypatch.setattr(pipelines, "root", lambda: tmp_path)
-    monkeypatch.setattr(
-        pipelines,
-        "preflight",
-        lambda spec: {
-            "final_params": 1,
-            "total_output_bytes": 2,
-            "blocked": False,
-            "blocked_reason": None,
-            "stages": [{"kind": "merge"}],
-        },
-    )
-
-    record = pipelines.save_pipeline(
-        {"name": "two merges", "source": "model", "stages": []}
-    )
-
-    assert record["license"]["name"] == "NRC-3"
-    assert (tmp_path / nrc_license.LICENSE_FILE).is_file()

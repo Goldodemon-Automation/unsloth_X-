@@ -28,7 +28,7 @@ const KNOWN_ROUTES = new Set([
   "export",
   "merge",
   "scale",
-  "labs",
+  "fun",
   "api-monitor",
   "data-recipes",
   "images",

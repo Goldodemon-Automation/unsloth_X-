@@ -39,24 +39,7 @@ export const de = {
       optimizerMissing: "Der Checkpoint enthält keinen Optimiererzustand.",
       failed: "Die Fortsetzungsprüfung konnte nicht ausgeführt werden.",
   },
-  labs: {
-    cleanup: {
-      retentionTitle: "Aufbewahrungsregel",
-      retentionHint: "Die besten Läufe je Projekt nach Endverlust behalten und den Rest entfernen. Nur Ausgabeordner, die der Scan zum Löschen anbietet, sind zulässig.",
-      retentionKeep: "Behalten je Projekt",
-      retentionPreview: "Vorschau",
-      retentionReady: "{count} Ordner · {size}",
-      retentionNone: "Jedes Projekt passt bereits ins Limit.",
-      retentionDelete: "Vorschau löschen",
-      retentionFailed: "Die Aufbewahrungsvorschau konnte nicht erstellt werden.",
-    },
-    benchmarks: {
-        trendTitle: "Score-Verlauf",
-        trendDescription: "Kandidaten-Score je aufgezeichnetem Benchmark, alt nach neu. Ein Abfall von 1,5 Punkten oder mehr unter das bisherige Beste des Artefakts wird markiert.",
-        trendRegression: "{value} Punkte unter Bestwert",
-        trendBest: "Neuer Bestwert",
-        trendFlat: "Im Rauschen",
-    },
+  fun: {
     picker: {
       hubMode: "Hugging Face",
       localMode: "Lokaler Pfad",

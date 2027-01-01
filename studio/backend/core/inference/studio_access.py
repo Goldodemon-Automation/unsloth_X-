@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
-"""Owner-gated tools for Unsloth's Labs and Training surfaces.
+"""Owner-gated tools for Unsloth's Fun, Merge and Training surfaces.
 
 These tools do not invent a second permission system: they are advertised and
 executed only while the owner's "Let models train other models" switch is on.
-Every action calls the same route function the UI calls, so Labs feature gates,
-training preflights, job leases and account scoping all still apply.
+Every action calls the same route function the UI calls, so training
+preflights, job leases and account scoping all still apply.
 
-Arguments stay as JSON objects because the Labs panels already define rich
+Arguments stay as JSON objects because the panels already define rich
 specs. The tool descriptions name the shapes; the route's own Pydantic model
 reports the exact missing or invalid field.
 """
@@ -34,43 +34,6 @@ from .self_training import (
 
 MAX_RESULT_CHARS = 60_000
 
-LABS_ACTIONS = (
-    "state",
-    "artifacts",
-    "artifact_detail",
-    "artifact_diff",
-    "artifact_manifest",
-    "lineage",
-    "pipeline_presets",
-    "repair_preset_plan",
-    "pipeline_list",
-    "pipeline_plan",
-    "pipeline_save",
-    "pipeline_delete",
-    "benchmark_list",
-    "benchmark_run",
-    "benchmark_pin",
-    "benchmark_unpin",
-    "benchmark_delete",
-    "auto_scale_plan",
-    "auto_scale_run",
-    "surgery_plan",
-    "surgery_run",
-    "arch_swap_plan",
-    "arch_swap_run",
-    "housekeeping_scan",
-    "housekeeping_delete",
-    "housekeeping_rules",
-    "housekeeping_rules_update",
-    "housekeeping_rules_preview",
-    "housekeeping_rules_apply",
-    "automated_presets",
-    "automated_plan",
-    "automated_run",
-    "job_status",
-    "job_list",
-)
-
 TRAINING_ACTIONS = (
     "status",
     "metrics",
@@ -94,90 +57,6 @@ TRAINING_ACTIONS = (
 )
 
 MERGE_ACTIONS = ("validate", "plan", "run", "eval", "adapters", "moe", "status")
-
-AUTOMATED_ACTIONS = ("presets", "plan", "run", "status")
-
-
-LABS_TOOL = {
-    "type": "function",
-    "function": {
-        "name": "labs",
-        "description": (
-            "Read and operate Unsloth Labs: artifacts, lineage, pipelines, benchmarks, "
-            "auto-scale, model surgery, architecture swap, cleanup, automated training, and "
-            "advanced job status. Only the installation owner can call this while "
-            "\"Let models train other models\" is on in Settings. Plan actions start nothing; "
-            "run actions write checkpoints or delete data and may need approval. "
-            "Pass the same spec object the Labs panel sends."
-        ),
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "action": {"type": "string", "enum": list(LABS_ACTIONS)},
-                "spec": {
-                    "type": "object",
-                    "description": (
-                        "Panel spec. auto-scale: {model, datasets:[...], method, ...}. "
-                        "surgery: {model, drop_layers, ...}. arch-swap: {source, target, ...}. "
-                        "pipeline: {source, name, stages:[{kind, ...}]}. automated: {source, datasets:[...], "
-                        "methods:['cpt'|'fft'], rounds, runs_per_round, ...}."
-                    ),
-                },
-                "path": {"type": "string", "description": "Artifact path for detail or manifest."},
-                "source": {"type": "string", "description": "Source checkpoint for repair_preset_plan."},
-                "base": {"type": "string", "description": "Base model for repair_preset_plan."},
-                "tolerance": {"type": "number"},
-                "steps": {"type": "integer"},
-                "sequence_length": {"type": "integer"},
-                "learning_rate": {"type": "number"},
-                "left": {"type": "string", "description": "Left artifact path for a diff."},
-                "right": {"type": "string", "description": "Right artifact path for a diff."},
-                "artifact": {"type": "string", "description": "Artifact path for a benchmark."},
-                "baseline": {"type": "string", "description": "Baseline model for a benchmark."},
-                "suites": {"type": "array", "items": {"type": "string"}},
-                "limit": {"type": "integer"},
-                "batch_size": {"type": "integer"},
-                "timeout_seconds": {"type": "integer"},
-                "output_dir": {"type": "string"},
-                "pipeline_id": {"type": "string"},
-                "record_id": {"type": "string"},
-                "paths": {"type": "array", "items": {"type": "string"}},
-                "confirm": {"type": "boolean", "description": "Required for housekeeping_delete."},
-                "rules": {"type": "object", "description": "Cleanup retention rules."},
-                "job_id": {"type": "string"},
-            },
-            "required": ["action"],
-        },
-    },
-}
-
-
-AUTOMATED_TRAINING_TOOL = {
-    "type": "function",
-    "function": {
-        "name": "automated_training",
-        "description": (
-            "Run Unsloth Labs automated training: plan rounds over datasets and methods, then "
-            "train, benchmark, keep the best checkpoint, and continue-train it. Requires the "
-            "owner's model-access switch and Labs automated-training enabled. Use action=plan "
-            "first; action=run launches a real long-running job. Use action=status with its "
-            "job_id to follow it. The spec is the Labs automated panel spec: {source, datasets, "
-            "methods:['cpt'|'fft'], rounds, runs_per_round, continue_runs, steps_per_run, "
-            "preset, benchmark:{suites,limit,batch_size}}."
-        ),
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "action": {"type": "string", "enum": list(AUTOMATED_ACTIONS)},
-                "spec": {"type": "object"},
-                "output_dir": {"type": "string"},
-                "job_id": {"type": "string"},
-            },
-            "required": ["action"],
-        },
-    },
-}
-
 
 MERGE_TOOL = {
     "type": "function",
@@ -290,7 +169,7 @@ TRAINING_TOOL = {
 }
 
 
-STUDIO_ACCESS_TOOLS = (LABS_TOOL, AUTOMATED_TRAINING_TOOL, MERGE_TOOL, TRAINING_TOOL)
+STUDIO_ACCESS_TOOLS = (MERGE_TOOL, TRAINING_TOOL)
 STUDIO_ACCESS_TOOL_NAMES = frozenset(
     {SELF_TRAINING_TOOL_NAME}
     | {tool["function"]["name"] for tool in STUDIO_ACCESS_TOOLS}
@@ -408,220 +287,6 @@ def _float(arguments: Mapping[str, Any], key: str, default: Optional[float] = No
 
 def _present(arguments: Mapping[str, Any], keys: tuple[str, ...]) -> dict[str, Any]:
     return {key: arguments[key] for key in keys if key in arguments and arguments[key] is not None}
-
-
-def execute_labs_tool(arguments: Mapping[str, Any]) -> str:
-    _require_access()
-    args = dict(arguments or {})
-    action = _action(args, LABS_ACTIONS)
-    from routes import labs as routes
-
-    if action == "state":
-        return _result(
-            _call_route(
-                "labs state", routes.read_labs
-            )
-        )
-    if action == "artifacts":
-        return _result(
-            _call_route(
-                "labs artifacts",
-                routes.list_artifacts,
-                limit = _int(args, "limit", 50) or 50,
-            )
-        )
-    if action == "artifact_detail":
-        path = str(args.get("path") or args.get("artifact") or "").strip()
-        return _result(_call_route("labs artifact detail", routes.artifact_detail, path))
-    if action == "artifact_diff":
-        left = str(args.get("left") or "").strip()
-        right = str(args.get("right") or "").strip()
-        return _result(_call_route("labs artifact diff", routes.artifact_diff, left, right))
-    if action == "artifact_manifest":
-        path = str(args.get("path") or args.get("artifact") or "").strip()
-        return _result(_call_route("labs artifact manifest", routes.artifact_manifest, path))
-    if action == "lineage":
-        return _result(_call_route("labs lineage", routes.run_lineage))
-    if action == "pipeline_presets":
-        return _result(_call_route("labs pipeline presets", routes.pipeline_presets))
-    if action == "repair_preset_plan":
-        request = routes.RepairPresetRequest(
-            source = str(args.get("source") or "").strip(),
-            base = str(args.get("base") or "").strip(),
-            suites = _strings(args, "suites", default = ["mmlu"]),
-            tolerance = _float(args, "tolerance", 0.02) or 0.02,
-            steps = _int(args, "steps", 120) or 120,
-            batch_size = _int(args, "batch_size", 1) or 1,
-            sequence_length = _int(args, "sequence_length", 2048) or 2048,
-            learning_rate = _float(args, "learning_rate", 5e-5) or 5e-5,
-        )
-        return _result(_call_route("labs repair preset plan", routes.plan_preset, request))
-    if action == "pipeline_list":
-        return _result(_call_route("labs pipeline list", routes.list_pipelines))
-    if action == "pipeline_plan":
-        return _result(
-            _call_route(
-                "labs pipeline plan",
-                routes.plan_pipeline,
-                routes.PipelinePlanRequest(spec = _spec(args)),
-            )
-        )
-    if action == "pipeline_save":
-        return _result(
-            _call_route(
-                "labs pipeline save",
-                routes.save_pipeline,
-                routes.PipelineSaveRequest(spec = _spec(args)),
-            )
-        )
-    if action == "pipeline_delete":
-        pipeline_id = str(args.get("pipeline_id") or args.get("record_id") or "").strip()
-        return _result(
-            _call_route("labs pipeline delete", routes.delete_pipeline, pipeline_id)
-        )
-    if action == "benchmark_list":
-        return _result(
-            _call_route(
-                "labs benchmark list",
-                routes.list_benchmarks,
-                limit = _int(args, "limit", 50) or 50,
-                artifact = args.get("artifact") or None,
-            )
-        )
-    if action == "benchmark_run":
-        request = routes.BenchmarkRunRequest(
-            artifact = str(args.get("artifact") or "").strip(),
-            baseline = str(args.get("baseline") or "").strip(),
-            suites = _strings(args, "suites"),
-            limit = _int(args, "limit"),
-            batch_size = _int(args, "batch_size", 8) or 8,
-            timeout_seconds = _int(args, "timeout_seconds", 3600) or 3600,
-        )
-        return _result(_call_route("labs benchmark run", routes.run_benchmark, request))
-    if action == "benchmark_pin":
-        record_id = str(args.get("record_id") or "").strip()
-        return _result(_call_route("labs benchmark pin", routes.pin_benchmark, record_id))
-    if action == "benchmark_unpin":
-        record_id = str(args.get("record_id") or "").strip()
-        return _result(_call_route("labs benchmark unpin", routes.unpin_benchmark, record_id))
-    if action == "benchmark_delete":
-        record_id = str(args.get("record_id") or "").strip()
-        return _result(_call_route("labs benchmark delete", routes.delete_benchmark, record_id))
-    if action == "auto_scale_plan":
-        return _result(
-            _call_route(
-                "labs auto-scale plan",
-                routes.plan_auto_scale,
-                routes.AutoScaleRequest(spec = _spec(args)),
-            )
-        )
-    if action == "auto_scale_run":
-        return _result(
-            _call_route(
-                "labs auto-scale run",
-                routes.run_auto_scale,
-                routes.AutoScaleRequest(spec = _spec(args), output_dir = args.get("output_dir")),
-            )
-        )
-    if action == "surgery_plan":
-        return _result(
-            _call_route(
-                "labs surgery plan",
-                routes.plan_surgery,
-                routes.SurgeryRequest(spec = _spec(args)),
-            )
-        )
-    if action == "surgery_run":
-        return _result(
-            _call_route(
-                "labs surgery run",
-                routes.run_surgery,
-                routes.SurgeryRequest(spec = _spec(args), output_dir = args.get("output_dir")),
-            )
-        )
-    if action == "arch_swap_plan":
-        return _result(
-            _call_route(
-                "labs arch-swap plan",
-                routes.plan_arch_swap,
-                routes.ArchSwapRequest(spec = _spec(args)),
-            )
-        )
-    if action == "arch_swap_run":
-        return _result(
-            _call_route(
-                "labs arch-swap run",
-                routes.run_arch_swap,
-                routes.ArchSwapRequest(spec = _spec(args), output_dir = args.get("output_dir")),
-            )
-        )
-    if action == "housekeeping_scan":
-        return _result(_call_route("labs housekeeping scan", routes.scan_housekeeping))
-    if action == "housekeeping_delete":
-        request = routes.HousekeepingDeleteRequest(
-            paths = _strings(args, "paths"),
-            confirm = bool(args.get("confirm")),
-        )
-        return _result(_call_route("labs housekeeping delete", routes.delete_housekeeping, request))
-    if action == "housekeeping_rules":
-        return _result(_call_route("labs housekeeping rules", routes.read_janitor_rules))
-    if action.startswith("housekeeping_rules_"):
-        rules = args.get("rules")
-        if not isinstance(rules, Mapping):
-            raise StudioAccessError("rules must be an object.")
-        request = routes.JanitorRulesUpdate.model_validate(dict(rules))
-        function = {
-            "housekeeping_rules_update": routes.update_janitor_rules,
-            "housekeeping_rules_preview": routes.preview_janitor_rules,
-            "housekeeping_rules_apply": routes.apply_janitor_rules,
-        }[action]
-        return _result(_call_route(f"labs {action}", function, request))
-    if action in ("automated_presets", "automated_plan", "automated_run"):
-        return _result(_execute_automated_action(routes, action, args))
-    if action == "job_status":
-        from routes import advanced
-
-        job_id = str(args.get("job_id") or "").strip()
-        return _result(_call_route("labs job status", advanced.job_status, job_id))
-    if action == "job_list":
-        from routes import advanced
-
-        return _result(_call_route("labs job list", advanced.list_jobs))
-    raise StudioAccessError(f"Unsupported Labs action {action!r}.")
-
-
-def _execute_automated_action(routes: Any, action: str, args: Mapping[str, Any]) -> Any:
-    if action == "automated_presets":
-        return _call_route("automated presets", routes.automated_presets)
-    if action == "automated_plan":
-        return _call_route(
-            "automated plan",
-            routes.plan_automated_training,
-            routes.AutomatedTrainingPlanRequest(spec = _spec(args)),
-        )
-    return _call_route(
-        "automated run",
-        routes.run_automated_training,
-        routes.AutomatedTrainingRunRequest(
-            spec = _spec(args), output_dir = args.get("output_dir")
-        ),
-    )
-
-
-def execute_automated_training_tool(arguments: Mapping[str, Any]) -> str:
-    _require_access()
-    args = dict(arguments or {})
-    action = _action(args, AUTOMATED_ACTIONS)
-    if action == "status":
-        from routes import advanced
-
-        job_id = str(args.get("job_id") or "").strip()
-        return _result(_call_route("automated status", advanced.job_status, job_id))
-    from routes import labs as routes
-
-    return _result(
-        _execute_automated_action(routes, f"automated_{action}", args)
-    )
 
 
 def _merge_payload(args: Mapping[str, Any]) -> dict[str, Any]:
@@ -977,8 +642,6 @@ def execute_training_tool(arguments: Mapping[str, Any]) -> str:
 
 
 TOOL_EXECUTORS = {
-    "labs": execute_labs_tool,
-    "automated_training": execute_automated_training_tool,
     "merge_models": execute_merge_tool,
     "training": execute_training_tool,
 }

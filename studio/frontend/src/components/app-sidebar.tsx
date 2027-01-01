@@ -86,7 +86,6 @@ import {
 import { fetchDeviceType, usePlatformStore } from "@/config/env";
 import { videoNavHint } from "@/config/hardware-verdict";
 import { useAudioWorkspaceStore } from "@/features/audio/stores/audio-workspace-store";
-import { ensureLabsLoaded, useLabsEnabled } from "@/features/labs/store";
 import {
   AUDIO_WORKFLOWS,
   type AudioWorkflowId,
@@ -265,6 +264,7 @@ import {
   CursorInfo02Icon,
   DashboardCircleIcon,
   Delete02Icon,
+  SparklesIcon,
   Download01Icon,
   Edit03Icon,
   FlimSlateIcon,
@@ -3696,17 +3696,18 @@ export function AppSidebar() {
         preloadSilently(router.preloadRoute({ to: "/scale" }));
       },
     },
-    labs: {
-      icon: TestTubeOutlineIcon,
-      label: t("shell.navigation.labs"),
-      active: pathname === "/labs" || pathname.startsWith("/labs/"),
-      // Planning and browsing only: no accelerator verdict decides this page.
+    fun: {
+      icon: SparklesIcon,
+      label: t("shell.navigation.fun"),
+      active: pathname === "/fun" || pathname.startsWith("/fun/"),
+      // Checkpoint surgery, merging, scaling and dequantization are CPU work: no
+      // accelerator verdict decides this page.
       onClick: () => {
-        navigateFromRow({ to: "/labs" });
+        navigateFromRow({ to: "/fun" });
         closeMobileIfOpen();
       },
       onIntent: () => {
-        preloadSilently(router.preloadRoute({ to: "/labs" }));
+        preloadSilently(router.preloadRoute({ to: "/fun" }));
       },
     },
     // A host with no video device at all is disabled with a hint instead of bouncing off the root guard.
@@ -3797,16 +3798,8 @@ export function AppSidebar() {
     sidebarNav.map((item) => ({ id: item.id, pinned: navRowPinned(item) })),
     navRows.audio.active ? "audio" : navRows.images.active ? "images" : null,
   );
-  // The Labs row exists only while the switch does. It stays in the saved layout,
-  // so turning Labs back on restores the row where the user put it.
-  useEffect(() => {
-    ensureLabsLoaded();
-  }, []);
-  const labsEnabled = useLabsEnabled();
-  const visibleNavIds = (ids: SidebarNavItemId[]) =>
-    labsEnabled ? ids : ids.filter((id) => id !== "labs");
-  const inlineNavIds = visibleNavIds(placedInline);
-  const overflowNavIds = visibleNavIds(placedOverflow);
+  const inlineNavIds = placedInline;
+  const overflowNavIds = placedOverflow;
   // The mobile sheet shows labels regardless of the desktop pin state.
   const sidebarRowsLabelled = isMobile || sidebarState !== "collapsed";
   // Mirrors ImagesWorkflowList's own test: it decides which row owns the highlight.

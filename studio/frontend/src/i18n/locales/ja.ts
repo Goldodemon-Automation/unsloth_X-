@@ -40,24 +40,7 @@ export const ja = {
       optimizerMissing: "チェックポイントにオプティマイザー状態がありません。",
       failed: "再開チェックを実行できませんでした。",
   },
-  labs: {
-    cleanup: {
-      retentionTitle: "保持ポリシー",
-      retentionHint: "プロジェクトごとに最終損失が最良の実行を残し、他を削除します。スキャンが削除可能とする出力フォルダのみ対象です。",
-      retentionKeep: "プロジェクトごとの保持数",
-      retentionPreview: "プレビュー",
-      retentionReady: "{count} フォルダ · {size}",
-      retentionNone: "すべてのプロジェクトが上限内です。",
-      retentionDelete: "プレビュー分を削除",
-      retentionFailed: "保持プレビューを作成できませんでした。",
-    },
-    benchmarks: {
-        trendTitle: "スコア推移",
-        trendDescription: "記録済みベンチマークごとの候補スコア（古い順）。その成果物の過去最高より 1.5 ポイント以上低いと警告します。",
-        trendRegression: "最高より {value} ポイント低い",
-        trendBest: "自己最高",
-        trendFlat: "ノイズ範囲内",
-    },
+  fun: {
     picker: {
       hubMode: "Hugging Face",
       localMode: "ローカルパス",

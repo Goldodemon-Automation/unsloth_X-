@@ -14510,7 +14510,7 @@ def execute_tool(
             return execute_self_training_tool(arguments)
         except SelfTrainingError as exc:
             return f"Error: {exc}"
-    if name in {"labs", "automated_training", "merge_models", "training"}:
+    if name in {"automated_training", "merge_models", "training"}:
         from .studio_access import StudioAccessError, execute_studio_access_tool
 
         try:

@@ -248,9 +248,23 @@ def _base_model(requested: Any) -> str:
     return _active_model() or _DEFAULT_MODEL
 
 
-def _catalog() -> list[tuple[str, str, str]]:
-    from core.labs.automated_training import RANDOM_DATASET_CATALOG
+RANDOM_DATASET_CATALOG: tuple[tuple[str, str, str], ...] = (
+    ("tatsu-lab/alpaca", "alpaca", "general"),
+    ("databricks/databricks-dolly-15k", "dolly-15k", "general"),
+    ("teknium/OpenHermes-2.5", "openhermes-2.5", "general"),
+    ("HuggingFaceH4/CodeAlpaca_20K", "codealpaca-20k", "code"),
+    ("bigcode/the-stack-smol", "the-stack-smol", "code"),
+    ("codeparrot/codeparrot-clean", "codeparrot-clean", "code"),
+    ("openai/gsm8k", "gsm8k", "reasoning"),
+    ("MetaMathAI/MetaMathQA", "metamathqa", "reasoning"),
+    ("microsoft/orca-math-word-problems-200k", "orca-math-200k", "reasoning"),
+    ("philschmid/glaive-function-calling-v2", "glaive-function-calling", "syntax"),
+    ("Salesforce/xlam-function-calling-60k", "xlam-function-calling", "syntax"),
+    ("NousResearch/hermes-function-calling-v1", "hermes-function-calling", "syntax"),
+)
 
+
+def _catalog() -> list[tuple[str, str, str]]:
     return list(RANDOM_DATASET_CATALOG)
 
 

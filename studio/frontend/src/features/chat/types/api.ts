@@ -288,6 +288,11 @@ export interface LoadModelResponse {
   reasoning_always_on?: boolean;
   supports_preserve_thinking?: boolean;
   preserve_thinking_default?: boolean;
+  supports_loop?: boolean;
+  loop_supported?: boolean;
+  loop_options?: number[];
+  loop_amount_options?: number[];
+  loop_amount?: number | null;
   supports_tools?: boolean;
   cache_type_kv?: string | null;
   mlx_kv_quant?: string | null;
@@ -437,6 +442,11 @@ export interface InferenceStatusResponse {
   reasoning_always_on?: boolean;
   supports_preserve_thinking?: boolean;
   preserve_thinking_default?: boolean;
+  supports_loop?: boolean;
+  loop_supported?: boolean;
+  loop_options?: number[];
+  loop_amount_options?: number[];
+  loop_amount?: number | null;
   supports_tools?: boolean;
   chat_template?: string | null;
   context_length?: number | null;
