@@ -37,9 +37,6 @@ def _muon():
 def test_unbatched_expert_stack_matches_separate_matrices_and_keeps_one_result(
     monkeypatch, nesterov, shape, momentum_8bit, ns_dtype
 ):
-    """batched = False: a 3-D expert stack steps like its matrices as separate 2-D weights, and the stack is filled
-    as each expert finishes (the last matmul writes into the slice), so no earlier expert result is alive while the
-    next one runs."""
     M = _muon()
     torch.manual_seed(0)
     data = torch.randn(shape)
@@ -72,7 +69,9 @@ def test_unbatched_expert_stack_matches_separate_matrices_and_keeps_one_result(
         stack.grad = g.clone()
         a.step()
     assert most[0] == 0
-    assert direct[0] == len(grads) * (shape[0] - 1)
+    # Tall experts are copied: BLAS may round a write through a transposed view differently (MKL AVX2).
+    tall = shape[1] > shape[2]
+    assert direct[0] == (0 if tall else len(grads) * (shape[0] - 1))
     monkeypatch.setattr(M, "_zeropower_2d", real)
     for g in grads:
         for p, gi in zip(mats, g.unbind(0)):
@@ -82,3 +81,36 @@ def test_unbatched_expert_stack_matches_separate_matrices_and_keeps_one_result(
     if not momentum_8bit:
         buf = a.state[stack]["momentum_buffer"]
         assert torch.equal(buf, torch.stack([b.state[p]["momentum_buffer"] for p in mats]))
+
+
+@pytest.mark.parametrize("nesterov", [True, False])
+def test_unbatched_column_major_wide_experts_match_separate_matrices(monkeypatch, nesterov):
+    M = _muon()
+    torch.manual_seed(0)
+    data = torch.randn(3, 33, 19).mT
+    grads = [torch.randn(3, 33, 19).mT for _ in range(2)]
+    keep = dict(memory_format = torch.preserve_format)
+    stack = torch.nn.Parameter(data.clone(**keep))
+    mats = [torch.nn.Parameter(t.clone(**keep)) for t in data.unbind(0)]
+    assert not stack.is_contiguous()
+    kw = dict(lr = 0.02, batched = False, nesterov = nesterov)
+    a = M.UnslothMuon([stack], **kw)
+    b = M.UnslothMuon(mats, **kw)
+    real, direct = M._zeropower_2d, [0]
+
+    def tracked(*args, **kwargs):
+        out = real(*args, **kwargs)
+        direct[0] += out is kwargs.get("out")
+        return out
+
+    for g in grads:
+        stack.grad = g.clone(**keep)
+        monkeypatch.setattr(M, "_zeropower_2d", tracked)
+        a.step()
+        monkeypatch.setattr(M, "_zeropower_2d", real)
+        for p, gi in zip(mats, g.unbind(0)):
+            p.grad = gi.clone(**keep)
+        b.step()
+    # Nesterov reuses the column-major update as the stack, so its slices must take the copy.
+    assert direct[0] == (0 if nesterov else len(grads) * (data.size(0) - 1))
+    assert torch.equal(stack.detach(), torch.stack([p.detach() for p in mats]))

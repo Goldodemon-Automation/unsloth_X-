@@ -21,6 +21,7 @@ import pytest  # noqa: E402
 import torch  # noqa: E402
 
 pytest.importorskip("compressed_tensors")
+pytest.importorskip("triton")
 transformers = pytest.importorskip("transformers")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "_shared"))
@@ -66,6 +67,9 @@ def _route_on_cpu(lu):
 
 def _load(ckpt):
     from transformers import AutoModelForCausalLM
+    from unsloth.import_fixes import fix_compressed_tensors_model_setup
+
+    fix_compressed_tensors_model_setup()  # `import unsloth` does this
     return AutoModelForCausalLM.from_pretrained(
         ckpt, dtype = torch.bfloat16, attn_implementation = "eager", device_map = {"": "cpu"}
     )
